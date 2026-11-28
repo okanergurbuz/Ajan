@@ -51,6 +51,40 @@ def test_bozuk_json_bir_kez_duzeltilir(settings, repo):
     assert rep.cost_usd > 0
 
 
+def test_her_cagri_ve_hata_nedeni_kaydedilir(settings, repo):
+    client = ScriptedClient(["bu json değil", good()])
+    rep = run_generation(settings=settings, client=client, repo=repo, sutun="ai-araclari",
+                         adet=1, formats=["carousel"], dry=False, log=sessiz)
+    calls = list(reversed(repo.list_llm_calls(run_id=rep.run_id)))
+    assert [(c["draft_index"], c["attempt"], c["ok"]) for c in calls] == [(1, 1, 0), (1, 2, 1)]
+    assert "JSON" in calls[0]["error"] and calls[0]["raw"] == "bu json değil"
+    assert calls[1]["error"] is None and calls[1]["raw"] is None  # başarılı ham yanıt saklanmaz
+    assert sum(c["cost_usd"] for c in calls) == pytest.approx(rep.cost_usd)
+
+
+def test_kesilen_yanit_hata_nedeninde_belirtilir(settings, repo):
+    class Kesik(ScriptedClient):
+        def complete(self, **kw):
+            r = super().complete(**kw)
+            r.stop_reason = "max_tokens"
+            return r
+
+    rep = run_generation(settings=settings, client=Kesik(['{"sutun": "ai-', good()]), repo=repo,
+                         sutun="ai-araclari", adet=1, formats=["carousel"], dry=False, log=sessiz)
+    hata = repo.list_llm_calls(run_id=rep.run_id, only_failed=True)[0]["error"]
+    assert hata.startswith("yanıt max_tokens sınırında kesildi")
+
+
+def test_show_cagrilar(settings, repo, monkeypatch, capsys):
+    from app import show
+    run_generation(settings=settings, client=ScriptedClient(["bozuk", good()]), repo=repo,
+                   sutun="ai-araclari", adet=1, formats=["carousel"], dry=False, log=sessiz)
+    monkeypatch.setattr(show, "load_settings", lambda dry: settings)
+    assert show.main(["--cagrilar"]) == 0
+    out = capsys.readouterr().out
+    assert "❌ taslak 1, deneme 1" in out and "✅ taslak 1, deneme 2" in out
+
+
 def test_iki_kez_bozuksa_reddedilir_ve_kaydedilir(settings, repo):
     client = ScriptedClient(["bozuk", "yine bozuk"])
     rep = run_generation(settings=settings, client=client, repo=repo, sutun="ai-araclari",

@@ -71,6 +71,38 @@ class Repo:
         ).fetchone()
         return float(row[0])
 
+    # --- model çağrıları ---------------------------------------------------
+    def add_llm_call(self, *, run_id: int, draft_index: int, attempt: int, fmt: str | None,
+                     input_tokens: int, output_tokens: int, cost_usd: float,
+                     stop_reason: str | None, ok: bool, error: str | None = None,
+                     raw: str | None = None) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO llm_calls (run_id, draft_index, attempt, created_at, format, input_tokens, "
+                "output_tokens, cost_usd, stop_reason, ok, error, raw) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, draft_index, attempt, now_iso(), fmt, input_tokens, output_tokens, cost_usd,
+                 stop_reason, int(ok), error, None if ok else raw),
+            )
+        return int(cur.lastrowid)
+
+    def list_llm_calls(self, run_id: int | None = None, only_failed: bool = False,
+                       limit: int = 50) -> list[sqlite3.Row]:
+        where, args = [], []
+        if run_id is not None:
+            where.append("run_id = ?")
+            args.append(run_id)
+        if only_failed:
+            where.append("ok = 0")
+        sql = "SELECT * FROM llm_calls"
+        if where:
+            sql += " WHERE " + " AND ".join(where)
+        sql += " ORDER BY id DESC LIMIT ?"
+        return self.conn.execute(sql, [*args, limit]).fetchall()
+
+    def last_run_id(self) -> int | None:
+        row = self.conn.execute("SELECT MAX(id) FROM agent_runs").fetchone()
+        return row[0]
+
     # --- gönderiler -------------------------------------------------------
     def add_post(self, *, run_id: int, status: str, pillar: str | None, fmt: str | None,
                  hook: str | None, payload_json: str, reject_reason: str | None = None) -> int:

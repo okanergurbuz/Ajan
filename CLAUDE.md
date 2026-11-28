@@ -50,6 +50,7 @@ python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.tx
 python -m app.generate --kuru          # model çağırmadan akış (data/kuru.db)
 python -m app.generate --adet 5        # gerçek mod (.env gerekli, data/hub.db)
 python -m app.show [--kuru] [--son N]  # taslakları oku
+python -m app.show --cagrilar [KOSU]   # çağrılar + düzeltme turu hata nedenleri
 pytest                                 # testler API çağırmaz
 ```
 

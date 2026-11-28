@@ -72,11 +72,12 @@ def retry_message(err: str) -> str:
 
 def _generate_one(*, client: LLMClient, system: str, user: str, fmt: str, sutun: str,
                   settings: Settings, guard: BudgetGuard, repo: Repo, rep: RunReport,
-                  dry: bool) -> tuple[PostDraft | None, str, str | None, str | None]:
+                  dry: bool, draft_index: int,
+                  log: Callable[[str], None]) -> tuple[PostDraft | None, str, str | None, str | None]:
     """Bir taslak üret. Dönüş: (taslak, ham yanıt, hata, tavan nedeni)."""
     messages: list[dict] = [{"role": "user", "content": user}]
     raw, err = "", None
-    for _ in range(settings.max_schema_retries + 1):
+    for attempt in range(1, settings.max_schema_retries + 2):
         est_in = estimate_tokens(system + "".join(m["content"] for m in messages))
         stop = guard.check(settings.cost(est_in, settings.max_output_tokens))
         if stop:
@@ -98,16 +99,24 @@ def _generate_one(*, client: LLMClient, system: str, user: str, fmt: str, sutun:
                         est_cost_usd=rep.est_cost_usd)
 
         raw = res.text
+        call = dict(run_id=rep.run_id, draft_index=draft_index, attempt=attempt, fmt=fmt,
+                    input_tokens=res.input_tokens, output_tokens=res.output_tokens,
+                    cost_usd=cost, stop_reason=res.stop_reason)
         try:
-            return parse_draft(raw, expected_format=fmt, expected_sutun=sutun), raw, None, None
+            draft = parse_draft(raw, expected_format=fmt, expected_sutun=sutun)
         except ValueError as e:  # pydantic ValidationError da ValueError'dır
             err = short_error(e)
             if res.stop_reason == "max_tokens":
                 err = "yanıt max_tokens sınırında kesildi; " + err
+            repo.add_llm_call(**call, ok=False, error=err, raw=raw)
+            log(f"   ↻ {draft_index}. taslak, {attempt}. deneme şemaya uymadı: {err}")
             messages = messages + [
                 {"role": "assistant", "content": raw or "(boş yanıt)"},
                 {"role": "user", "content": retry_message(err)},
             ]
+            continue
+        repo.add_llm_call(**call, ok=True)
+        return draft, raw, None, None
     return None, raw, err, None
 
 
@@ -143,7 +152,8 @@ def run_generation(*, settings: Settings, client: LLMClient, repo: Repo, sutun: 
 
             draft, raw, err, stop = _generate_one(
                 client=client, system=system, user=user, fmt=fmt, sutun=sutun,
-                settings=settings, guard=guard, repo=repo, rep=rep, dry=dry)
+                settings=settings, guard=guard, repo=repo, rep=rep, dry=dry,
+                draft_index=i + 1, log=log)
 
             if stop:
                 rep.status, rep.stop_reason = "tavan", stop

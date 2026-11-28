@@ -36,6 +36,24 @@ CREATE TABLE IF NOT EXISTS posts (
     note          TEXT
 );
 
+-- Her model çağrısı (düzeltme turları dahil). Neden çağrı boşa gitti, buradan görülür.
+CREATE TABLE IF NOT EXISTS llm_calls (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        INTEGER NOT NULL REFERENCES agent_runs(id),
+    draft_index   INTEGER NOT NULL,             -- koşudaki kaçıncı taslak (1'den)
+    attempt       INTEGER NOT NULL,             -- 1 = ilk deneme, 2 = düzeltme turu
+    created_at    TEXT    NOT NULL,
+    format        TEXT,
+    input_tokens  INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    cost_usd      REAL    NOT NULL DEFAULT 0,
+    stop_reason   TEXT,
+    ok            INTEGER NOT NULL CHECK (ok IN (0, 1)),
+    error         TEXT,                         -- şema/kural hatası (ok = 0 ise)
+    raw           TEXT                          -- ham yanıt, yalnız ok = 0 ise saklanır
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at);
+CREATE INDEX IF NOT EXISTS idx_calls_run     ON llm_calls (run_id);
 CREATE INDEX IF NOT EXISTS idx_runs_started  ON agent_runs (started_at);
 """

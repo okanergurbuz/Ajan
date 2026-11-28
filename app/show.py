@@ -4,6 +4,8 @@ Kullanım:
     python -m app.show                 # son 5 gönderi
     python -m app.show --son 10 --durum taslak
     python -m app.show --kuru          # kuru mod veritabanı
+    python -m app.show --cagrilar      # son koşunun model çağrıları ve hata nedenleri
+    python -m app.show --cagrilar 3    # 3 numaralı koşu
 """
 from __future__ import annotations
 
@@ -45,12 +47,36 @@ def render(row) -> str:
     return "\n".join(out)
 
 
+def render_calls(repo: Repo, run_id: int) -> str:
+    run = repo.get_run(run_id)
+    if run is None:
+        return f"Koşu #{run_id} yok."
+    calls = list(reversed(repo.list_llm_calls(run_id=run_id, limit=1000)))
+    maliyet = (f"tahmini {run['est_cost_usd']:.4f} $ (kuru)" if run["mode"] == "kuru"
+               else f"{run['cost_usd']:.4f} $")
+    out = [f"── Koşu #{run_id} · {run['mode']} · {run['status']} · {run['started_at']} · "
+           f"{len(calls)} çağrı · {maliyet}"]
+    if not calls:
+        out.append("   Bu koşu için çağrı kaydı yok (kayıt bu özellikten önce yapılmış olabilir).")
+    for c in calls:
+        durum = "✅" if c["ok"] else "❌"
+        out.append(f"   {durum} taslak {c['draft_index']}, deneme {c['attempt']} [{c['format']}] · "
+                   f"{c['input_tokens']}+{c['output_tokens']} token · {c['cost_usd']:.4f} $ · {c['stop_reason']}")
+        if not c["ok"]:
+            out.append(f"       hata: {c['error']}")
+            raw = c["raw"] or ""
+            out.append(f"       ham yanıt ({len(raw)} karakter), son 200: {raw[-200:]!r}")
+    return "\n".join(out)
+
+
 def main(argv: list[str] | None = None) -> int:
     _utf8_console()
     p = argparse.ArgumentParser(prog="python -m app.show")
     p.add_argument("--son", type=int, default=5)
     p.add_argument("--durum", choices=["taslak", "onaylandi", "reddedildi", "paylasildi"])
     p.add_argument("--kuru", action="store_true")
+    p.add_argument("--cagrilar", nargs="?", const=-1, type=int, metavar="KOSU",
+                   help="Bir koşunun model çağrılarını ve hata nedenlerini göster (varsayılan: son koşu)")
     args = p.parse_args(argv)
 
     settings = load_settings(dry=args.kuru)
@@ -59,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     repo = Repo(settings.db_path)
     try:
+        if args.cagrilar is not None:
+            run_id = repo.last_run_id() if args.cagrilar == -1 else args.cagrilar
+            print(render_calls(repo, run_id) if run_id else "Koşu yok.")
+            return 0
         rows = repo.list_posts(limit=args.son, status=args.durum)
         if not rows:
             print("Gönderi yok.")
