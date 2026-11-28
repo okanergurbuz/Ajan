@@ -15,6 +15,7 @@ FORMATLAR: tuple[str, ...] = get_args(Format)
 ETIKET_EMOJI = {"birincil": "✅", "ikincil": "🟡", "dogrulanamadi": "⛔"}
 
 REEL_MAX_SANIYE = 90
+HASHTAG_MAX = 20
 _HASHTAG = re.compile(r"#\w+")
 
 
@@ -44,7 +45,7 @@ class Sahne(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     sure_sn: int = Field(ge=1, le=30, description="Sahne süresi (saniye)")
-    ekranda: str = Field(max_length=120, description="Ekran yazısı")
+    ekranda: str = Field(max_length=80, description="Ekran yazısı (hedef ≤ 60)")
     seslendirme: str = Field(default="", max_length=400)
 
 
@@ -56,9 +57,9 @@ class PostDraft(BaseModel):
     kanca: str = Field(min_length=5, max_length=120, description="Gönderinin ana vaadi")
     slaytlar: list[Slayt] = Field(default_factory=list, max_length=10, description="Yalnız carousel")
     sahneler: list[Sahne] = Field(default_factory=list, max_length=12, description="Yalnız reel")
-    gorsel_metni: str | None = Field(default=None, max_length=200, description="Yalnız tek-gorsel")
-    aciklama: str = Field(min_length=20, max_length=2200)
-    hashtagler: list[str] = Field(min_length=5, max_length=10)
+    gorsel_metni: str | None = Field(default=None, max_length=100, description="Yalnız tek-gorsel (hedef ≤ 90)")
+    aciklama: str = Field(min_length=20, max_length=1000, description="Hedef 250–600 karakter")
+    hashtagler: list[str] = Field(min_length=5, max_length=8)
     iddialar: list[Iddia] = Field(default_factory=list)
     eksik_bilgiler: list[str] = Field(default_factory=list, description="[köşeli parantez] ile bırakılan bilgiler")
 
@@ -69,6 +70,8 @@ class PostDraft(BaseModel):
         for h in temiz:
             if not _HASHTAG.fullmatch(h):
                 raise ValueError(f"geçersiz hashtag: {h!r} ('#' ile başlamalı, boşluk/noktalama olmamalı)")
+            if len(h) > HASHTAG_MAX:
+                raise ValueError(f"hashtag çok uzun: {h!r} (en fazla {HASHTAG_MAX} karakter)")
         if len({h.casefold() for h in temiz}) != len(temiz):
             raise ValueError("hashtag tekrarı var")
         return temiz

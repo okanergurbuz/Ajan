@@ -49,6 +49,39 @@ def test_gecersiz_hashtag(etiket):
         PostDraft.model_validate(d)
 
 
+def test_uzun_hashtag_reddedilir():
+    d = sample_draft("carousel")
+    d["hashtagler"][0] = "#" + "a" * 20
+    with pytest.raises(ValidationError, match="çok uzun"):
+        PostDraft.model_validate(d)
+
+
+def test_en_fazla_8_hashtag():
+    d = sample_draft("carousel")
+    d["hashtagler"] = [f"#etiket{i}" for i in range(9)]
+    with pytest.raises(ValidationError):
+        PostDraft.model_validate(d)
+
+
+def test_uzun_gorsel_metni_reddedilir():
+    d = sample_draft("tek-gorsel")
+    d["gorsel_metni"] = "x" * 101
+    with pytest.raises(ValidationError):
+        PostDraft.model_validate(d)
+
+
+def test_uzun_aciklama_reddedilir():
+    d = sample_draft("carousel")
+    d["aciklama"] = "x" * 1001
+    with pytest.raises(ValidationError):
+        PostDraft.model_validate(d)
+
+
+def test_prompt_yeni_kurallari_icerir():
+    p = load_prompt("writer")
+    assert "2,5 kelime" in p and "en fazla 90 karakter" in p and "iddia DEĞİLDİR" in p
+
+
 def test_hashtag_tekrari_reddedilir():
     d = sample_draft("carousel")
     d["hashtagler"][1] = d["hashtagler"][0].upper()

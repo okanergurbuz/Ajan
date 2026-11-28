@@ -54,6 +54,42 @@ Sorunlu:
 - Kalite ilk okumada düşmüş görünmüyor: iki taslak da somut, uydurma yok, yer tutucu kuralına uyuyor. Örneklem küçük (2); 5'lik bir koşuyla teyit edilmeli.
 - Hâlâ geçerli: açıklamalar uzun, hashtag'ler birleşik ve uzun.
 
+## Koşu #4 — 2026-11-28 (effort = low, max_tokens = 4000, 5 taslak teyit)
+
+**Sonuç:** `tamam` · 5 taslak, 0 red · 5 çağrı · 23.526 + 4.559 token · 0,0926 $ (taslak başına ~0,019 $)
+
+- Koşu #3'teki maliyet ve 0 düzeltme turu 5'lik koşuda da tuttu. Tavana takılmadan 5/5 tamamlandı (koşu #1–#2'de 4'te duruyordu).
+- **Çeşitlilik koşu #1'den belirgin iyi:** makale okuma, staj ilanı, ödev okutma, prompt biçimi, sınav planı — beş farklı öğrenci durumu. `<onceki_kancalar>` bloğu işe yarıyor gibi.
+- **Kalite korunmuş:** somut prompt örnekleri, uydurma sayı/tarih yok, kişisel deneyim için yer tutucu bırakılıyor, her taslakta "son kontrol sende" çizgisi.
+
+Hâlâ sorunlu:
+- Açıklamalar uzun (#12, #14 paragraf paragraf); `[kişisel deneyim]` yer tutucusu açıklamanın ortasına konuyor.
+- Tek görsel metni (~120 karakter) bir görsele hâlâ uzun.
+- Hashtag'ler birleşik ve uzun (#okumateknikleri, #yazmatüyoları, #stajilanı).
+- `iddialar` listesine olgu yerine genel uyarılar yazılıyor (#11, #12).
+- #14 kancası ("Yapay zekâya rol verme, …") iki anlama çekilebilir.
+
+## Koşu #5 — 2026-11-28 (prompt sıkılaştırıldı: uzunluk, hashtag, iddia, yer tutucu)
+
+**Sonuç:** `tamam` · 5 taslak, 0 red · 5 çağrı · 27.078 + 3.680 token · 0,0910 $ (taslak başına ~0,018 $)
+
+Kurallara uyum, ölçülerek (koşu #4 → #5):
+
+| Ölçüt | Koşu #4 | Koşu #5 |
+| --- | --- | --- |
+| Açıklama uzunluğu (ort / en uzun) | 393 / 542 | 279 / 337 |
+| Tek görsel metni | 118 karakter | 58 karakter |
+| Taslak başına hashtag | 7,2 | 6,0 |
+| Uydurma birleşik hashtag | 4 (#okumateknikleri, #yazmatüyoları …) | 0 |
+| Metinde eksik bilgi yer tutucusu | 2 taslak | 0* |
+| `iddialar`'a yazılan genel uyarı | 2 | 0 |
+| Reel: 2,5 kelime/sn'yi aşan sahne | 3/6 (en yüksek 3,5) | 2/6 (en yüksek 3,2) |
+
+\* #18'deki `[konu]` bir prompt şablonunun parçası, eksik bilgi değil; doğru kullanım.
+
+- Hedeflenen sorunların hepsi belirgin biçimde azaldı; maliyet aynı kaldı. Prompt ~700 token uzadı (girdi ~5.400 token/çağrı), ama çıktı kısaldığı için toplam değişmedi.
+- Kalan: reel seslendirmeleri hâlâ biraz hızlı; tüm taslaklarda aynı kapanış çizgisi ("son kontrol sende") — marka sesi olarak iyi, ama tekrara dönebilir.
+
 ### İyileştirme adayları (öncelik sırası önerisi)
 1. Düzeltme turu nedenlerini kaydet (koşu kaydına) → neden 3/7 çağrı boşa gitti, görelim.
 2. Çıktıyı kısalt: prompt'ta uzunluk hedefleri sıkılaştır (görsel metni ≤ 80, açıklama ≤ 600 karakter) → maliyet ve kesilme riski düşer.
