@@ -131,7 +131,8 @@ def run_generation(*, settings: Settings, client: LLMClient, repo: Repo, sutun: 
                         spent_month=repo.spent_since(month_start))
     run_id = repo.start_run(
         mode="kuru" if dry else "gercek", agent=AGENT, model=settings.model_name,
-        params={"sutun": sutun, "adet": adet,
+        params={"sutun": sutun, "adet": adet, "effort": settings.effort,
+                "max_tokens": settings.max_output_tokens,
                 "formatlar": [formats[i % len(formats)] for i in range(adet)]},
         requested=adet,
     )
@@ -218,7 +219,7 @@ def main(argv: list[str] | None = None) -> int:
         ) if deger in (None, "")]
         if eksik:
             p.error(f".env'de eksik: {', '.join(eksik)} (ya da --kuru ile çalıştır)")
-        client = AnthropicClient(settings.model_name)
+        client = AnthropicClient(settings.model_name, settings.effort)
 
     repo = Repo(settings.db_path)
     try:

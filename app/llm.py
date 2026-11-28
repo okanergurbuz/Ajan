@@ -23,18 +23,22 @@ def estimate_tokens(text: str) -> int:
 
 
 class AnthropicClient:
-    def __init__(self, model: str):
+    def __init__(self, model: str, effort: str):
         import anthropic  # kuru mod ve testler bu paketi yüklemeden çalışsın diye burada
 
         self._client = anthropic.Anthropic()  # ANTHROPIC_API_KEY ortamdan okunur
         self.model = model
+        self.effort = effort
 
     def complete(self, *, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
+        # Düşünme token'ları görünmez ama output_tokens'a sayılır ve max_tokens'tan düşer;
+        # effort, ne kadar düşüneceğini sınırlar.
         resp = self._client.messages.create(
             model=self.model,
             max_tokens=max_tokens,
             system=system,
             messages=messages,
+            output_config={"effort": self.effort},
         )
         text = "".join(b.text for b in resp.content if b.type == "text")
         return LLMResult(

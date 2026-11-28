@@ -19,8 +19,11 @@ MONTHLY_BUDGET_USD = 10.0   # aylık sert tavan
 DAILY_BUDGET_USD = 1.0      # günlük tavan
 RUN_BUDGET_USD = 0.20       # koşu başına tavan
 MAX_DRAFTS_PER_RUN = 5      # bir koşuda en fazla taslak
-MAX_OUTPUT_TOKENS = 2000    # tek çağrıda en fazla çıktı token'ı
+MAX_OUTPUT_TOKENS = 4000    # tek çağrıda en fazla çıktı token'ı (görünmeyen düşünme token'ları dahil)
 MAX_SCHEMA_RETRIES = 1      # şemaya uymayan çıktı için tekrar sayısı
+EFFORT = "low"              # düşünme yoğunluğu: low | medium | high | xhigh | max
+                            # Sonnet 5.5'te düşünme varsayılan açık ve effort varsayılanı high;
+                            # kısa içerik yazımında bu, kesilen yanıtlara ve boşa maliyete yol açtı (bkz. docs/v0-degerlendirme.md).
 
 
 @dataclass(frozen=True)
@@ -35,6 +38,7 @@ class Settings:
     max_drafts_per_run: int = MAX_DRAFTS_PER_RUN
     max_output_tokens: int = MAX_OUTPUT_TOKENS
     max_schema_retries: int = MAX_SCHEMA_RETRIES
+    effort: str = EFFORT
 
     @property
     def prices_known(self) -> bool:
