@@ -93,7 +93,9 @@ def test_kaynaksiz_iddia_birincil_olamaz():
     with pytest.raises(ValidationError, match="dogrulanamadi"):
         Iddia(metin="Bir iddia", etiket="birincil", kaynak=None)
     Iddia(metin="Bir iddia", etiket="dogrulanamadi", kaynak=None)
-    Iddia(metin="Bir iddia", etiket="birincil", kaynak="https://ornek.com")
+    with pytest.raises(ValidationError, match="alıntısı"):
+        Iddia(metin="Bir iddia", etiket="birincil", kaynak="https://ornek.com")
+    Iddia(metin="Bir iddia", etiket="birincil", kaynak="https://ornek.com", alinti="Kaynaktaki cümle.")
 
 
 def test_fazladan_alan_reddedilir():

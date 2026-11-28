@@ -1,0 +1,55 @@
+# RSS kaynakları. Bu dosya İNSANIN: ajan okur, değiştiremez.
+#
+# tur = "resmi"  → şirketin kendi duyurusu; buradaki iddialar ✅ birincil olabilir
+# tur = "haber"  → haber sitesi; buradaki iddialar en fazla 🟡 ikincil olur
+# aktif = false  → kaynağı silmeden geçici olarak kapatır
+#
+# Son test: 2026-11-28, hepsi erişilebilir.
+
+[[kaynak]]
+ad = "Webtekno"
+url = "https://www.webtekno.com/rss.xml"
+dil = "tr"
+tur = "haber"
+
+[[kaynak]]
+ad = "Webrazzi"
+url = "https://webrazzi.com/feed/"
+dil = "tr"
+tur = "haber"
+
+[[kaynak]]
+ad = "TechCrunch AI"
+url = "https://techcrunch.com/category/artificial-intelligence/feed/"
+dil = "en"
+tur = "haber"
+
+[[kaynak]]
+ad = "The Verge AI"
+url = "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+dil = "en"
+tur = "haber"
+
+[[kaynak]]
+ad = "OpenAI News"
+url = "https://openai.com/news/rss.xml"
+dil = "en"
+tur = "resmi"
+
+[[kaynak]]
+ad = "Google AI Blog"
+url = "https://blog.google/technology/ai/rss/"
+dil = "en"
+tur = "resmi"
+
+[[kaynak]]
+ad = "Hugging Face Blog"
+url = "https://huggingface.co/blog/feed.xml"
+dil = "en"
+tur = "resmi"
+
+[[kaynak]]
+ad = "GitHub Blog"
+url = "https://github.blog/feed/"
+dil = "en"
+tur = "resmi"

@@ -53,7 +53,58 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     raw           TEXT                          -- ham yanıt, yalnız ok = 0 ise saklanır
 );
 
+-- v1: RSS'ten toplanan haberler ve pipeline'daki durumları
+CREATE TABLE IF NOT EXISTS news (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    url           TEXT    NOT NULL UNIQUE,      -- normalize edilmiş
+    source        TEXT    NOT NULL,
+    source_type   TEXT    NOT NULL CHECK (source_type IN ('haber', 'resmi')),
+    lang          TEXT,
+    title         TEXT    NOT NULL,
+    summary       TEXT,
+    published_at  TEXT,
+    fetched_at    TEXT    NOT NULL,
+    status        TEXT    NOT NULL DEFAULT 'yeni'
+                  CHECK (status IN ('yeni', 'elendi', 'siniflandi', 'secildi',
+                                    'arastirildi', 'yazildi', 'reddedildi')),
+    drop_reason   TEXT,
+    pillar        TEXT,
+    score         REAL,
+    suspicious    INTEGER,
+    class_reason  TEXT,
+    research_json TEXT,
+    post_id       INTEGER REFERENCES posts(id)
+);
+
+-- Araştırma ajanının okuduğu sayfaların metni (alıntı kontrolü buradan yapılır)
+CREATE TABLE IF NOT EXISTS pages (
+    url        TEXT PRIMARY KEY,
+    news_id    INTEGER REFERENCES news(id),
+    fetched_at TEXT NOT NULL,
+    text       TEXT NOT NULL
+);
+
+-- Ajan döngüsünün her adımı: model çağrıları ve araç çağrıları
+CREATE TABLE IF NOT EXISTS agent_steps (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id         INTEGER NOT NULL REFERENCES agent_runs(id),
+    news_id        INTEGER REFERENCES news(id),
+    step           INTEGER NOT NULL,
+    created_at     TEXT    NOT NULL,
+    kind           TEXT    NOT NULL CHECK (kind IN ('model', 'arac')),
+    tool           TEXT,
+    tool_input     TEXT,
+    ok             INTEGER NOT NULL CHECK (ok IN (0, 1)),
+    result_excerpt TEXT,
+    input_tokens   INTEGER NOT NULL DEFAULT 0,
+    output_tokens  INTEGER NOT NULL DEFAULT 0,
+    cost_usd       REAL    NOT NULL DEFAULT 0,
+    stop_reason    TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at);
+CREATE INDEX IF NOT EXISTS idx_news_status   ON news (status, published_at);
+CREATE INDEX IF NOT EXISTS idx_steps_run     ON agent_steps (run_id);
 CREATE INDEX IF NOT EXISTS idx_calls_run     ON llm_calls (run_id);
 CREATE INDEX IF NOT EXISTS idx_runs_started  ON agent_runs (started_at);
 """

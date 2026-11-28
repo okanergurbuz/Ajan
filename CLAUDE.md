@@ -27,46 +27,34 @@ Ayrıntılı bağlam: `docs/KONUSMA-VE-PROJE-BAGLAMI.md` (her oturumda okuma; ya
 - Model adları koda gömülmez; ortam değişkeninden okunur (`MODEL_NAME` vb.).
 - Bekçi (denetçi) red verirse en fazla 2 düzeltme turu; denetlenemeyen iş "atlandı"dır, kabul değildir.
 
-## Teknoloji
-- Python (ana dil). Veri: SQLite (sonra Supabase). Arayüz adayı: Streamlit / Telegram / Ajan Ofisi.
-- Araç adayları: feedparser, trafilatura, Tavily/Exa API, Pydantic, anthropic SDK.
-- Ortam: Windows 11, native (WSL yok).
-
-## Hedef klasör yapısı (taslak, yol A)
-```
-app/agents/   core.py, researcher.py, writer.py, critic.py
-app/tools/    rss.py, search.py, history.py, registry.py
-app/prompts/  researcher.md, writer.md, critic.md
-app/db/       models.py, repo.py
-app/orchestrator.py, app/scheduler.py
-olc/          naif vs merdiven ölçümü (SONUC.md)
-ui/hub.py     tests/   .env.example   requirements.txt
-```
-Veri modeli taslağı: `posts`, `metrics`, `style_rules`, `agent_runs`.
+## Yapı
+Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsanın dosyaları: `kaynaklar.toml`, `app/prompts/*.md`, `app/config.py` tavanları, `ANAYASA.md`.
+- `app/pipeline.py` — v1 akışı: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik)
+- `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
+- `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — okuma/inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
 
 ## Komutlar
 ```
 python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
-python -m app.generate --kuru          # model çağırmadan akış (data/kuru.db)
-python -m app.generate --adet 5        # gerçek mod (.env gerekli, data/hub.db)
-python -m app.show [--kuru] [--son N]  # taslakları oku
-python -m app.show --cagrilar [KOSU]   # çağrılar + düzeltme turu hata nedenleri
-pytest                                 # testler API çağırmaz
+python -m app.pipeline [--kuru] [--secim N] [--sadece-topla]   # v1 akışı
+python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız taslak
+python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
+pytest                                                         # testler API çağırmaz
 ```
 
-## Mevcut aşama: v0 — Tek üretici
-Tek sütun (AI araçları) için yazar prompt'u + Pydantic şeması; 5 taslak üretip SQLite'a kaydeden script; `--kuru` modu; prompt'u 3–4 tur iyileştirme.
-Sonraki: v1 merdiven + ajan döngüsü + arayüz · v2 bekçi/denetçi + ölçüm · v3 istatistikten öğrenme · v4 isteğe bağlı.
+## Mevcut aşama: v1 — merdiven + ilk ajan (çalışıyor)
+Kalan: arayüz kararı, ret nedenlerinden stil kuralı. Sonraki: v2 anlam denetçisi (model) + naif vs merdiven ölçümü · v3 istatistikten öğrenme.
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
 - Motor: **Yol A** — kendi ajan döngüsü, Python + Anthropic SDK.
 - Hesap dili: **Türkçe.** Gönderi metinleri Türkçe üretilir.
-- Anahtarlar: Anthropic API anahtarı **henüz yok** → v0 önce `--kuru` modla çalışır. OpenAI anahtarı **yok** → bekçi şimdilik Claude; kararları "aynı aileden" uyarısıyla kaydedilir. Ayrı aile seçeneği v2'de yeniden değerlendirilir.
-- Bütçe: **aylık 10 $** sert tavan (günlük ve koşu başına tavan ayrıca).
+- Modeller: yazar/araştırma `claude-sonnet-5-5` (effort low), sınıflayıcı `claude-haiku-5-5`. OpenAI anahtarı **yok** → bekçi şimdilik Claude, "aynı aileden" uyarısıyla.
+- Bütçe: **aylık 10 $**, günlük 1 $, koşu (pipeline) başına 0,50 $.
+- Web araması yok: ajan yalnız haberin kendi alan adındaki sayfaları okur (izin listesi).
 
 ## Açık kararlar
-- Arayüz: Streamlit / Telegram / Ajan Ofisi (v0 sonrası karar verilecek)
+- Arayüz: Streamlit / Telegram / Ajan Ofisi
 - Tek cümlelik niş (öneri: "teknolojiyle üretken olmak isteyen öğrenciler")
 - `ANAYASA.md` metni (proje sahibi yazacak)
 

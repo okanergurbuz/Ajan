@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 import re
 
-from app.llm import LLMResult, estimate_tokens
+from app.llm import LLMResult, ToolCall, ToolLLMResult, estimate_tokens
 
 _KURU_NOTU = "[kuru mod: bu taslak sahte bir örnektir]"
 
@@ -65,11 +65,72 @@ class DryClient:
         ilk = messages[0]["content"]
         fmt = _alan(ilk, "Format") or "carousel"
         sutun = _alan(ilk, "Sütun") or "ai-araclari"
-        text = json.dumps(sample_draft(fmt, sutun), ensure_ascii=False)
+        taslak = sample_draft(fmt, sutun)
+        arastirma = _blok(ilk, "arastirma")
+        if arastirma:  # kaynaklı mod: araştırmanın iddialarını aynen taşı (alıntı denetimi çalışsın)
+            taslak["iddialar"] = json.loads(arastirma)["iddialar"]
+        text = json.dumps(taslak, ensure_ascii=False)
         prompt_text = system + "".join(m["content"] for m in messages)
         return LLMResult(text, estimate_tokens(prompt_text), estimate_tokens(text), "end_turn")
 
 
+class DryClassifierClient:
+    """Başlığa bakarak sabit sınıflama yapar: indirim/rapor ilgisiz, gerisi değerli."""
+
+    def complete(self, *, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
+        haberler = json.loads(_blok(messages[0]["content"], "haberler") or "[]")
+        sonuclar = []
+        for h in haberler:
+            b = h["baslik"].casefold()
+            ilgisiz = any(k in b for k in ("indirim", "report", "rapor"))
+            sonuclar.append({"id": h["id"], "sutun": "ilgisiz" if ilgisiz else "ai-araclari",
+                             "puan": 0.2 if ilgisiz else 0.85, "supheli": False,
+                             "gerekce": "kuru mod sınıflaması"})
+        text = json.dumps({"sonuclar": sonuclar}, ensure_ascii=False)
+        prompt_text = system + "".join(m["content"] for m in messages)
+        return LLMResult(text, estimate_tokens(prompt_text), estimate_tokens(text), "end_turn")
+
+
+class DryResearchClient:
+    """Önce haberin sayfasını okur, sonra sayfadan birebir alıntıyla final JSON döndürür."""
+
+    def complete_tools(self, *, system: str, messages: list[dict], tools: list[dict],
+                       max_tokens: int) -> ToolLLMResult:
+        haber = json.loads(_blok(messages[0]["content"], "haber"))
+        sayfa = None
+        for m in messages:
+            if m["role"] == "user" and isinstance(m["content"], list):
+                for b in m["content"]:
+                    if b.get("type") == "tool_result" and not b.get("is_error"):
+                        sayfa = json.loads(b["content"])
+        prompt_tokens = estimate_tokens(system + json.dumps(messages, ensure_ascii=False, default=str))
+        if sayfa is None:
+            call = ToolCall(f"kuru_{len(messages)}", "sayfa_oku", {"url": haber["url"]})
+            content = [{"type": "tool_use", "id": call.id, "name": call.name, "input": call.input}]
+            return ToolLLMResult(content, "", [call], prompt_tokens, 40, "tool_use")
+        metin = sayfa["metin"]
+        alinti = metin.split(". ")[0][:200]
+        etiket = "birincil" if haber["kaynak_turu"] == "resmi" else "ikincil"
+        sonuc = {
+            "ozet": f"[kuru mod] {haber['baslik']} — sayfadaki ilk bilgiye dayanan örnek özet.",
+            "iddialar": [{"metin": "Sayfadaki ilk bilgi (kuru mod örneği).", "etiket": etiket,
+                          "kaynak": sayfa["url"], "alinti": alinti}],
+            "deger": True, "gerekce": "kuru mod: her haber değerli sayılır",
+            "onerilen_aci": "öğrenci bunu nasıl kullanır", "tekrar_mi": False,
+            "supheli_icerik": "sayfada talimat benzeri metin var" if "talimat" in metin.casefold() else None,
+        }
+        text = json.dumps(sonuc, ensure_ascii=False)
+        return ToolLLMResult([{"type": "text", "text": text}], text, [], prompt_tokens,
+                             estimate_tokens(text), "end_turn")
+
+
 def _alan(text: str, ad: str) -> str | None:
     m = re.search(rf"^{ad}:\s*(\S+)", text, re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def _blok(text: str, ad: str) -> str | None:
+    """Etiketli veri bloğunu bul. Blok etiketleri kendi satırındadır; cümle içindeki
+    '<ad> bloğu ...' gibi anmalar eşleşmez."""
+    m = re.search(rf"^<{ad}>\n(.*?)\n</{ad}>$", text, re.DOTALL | re.MULTILINE)
     return m.group(1) if m else None

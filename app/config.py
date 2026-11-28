@@ -17,13 +17,26 @@ DATA_DIR = ROOT / "data"
 # --- Tavanlar (insanın) ---------------------------------------------------
 MONTHLY_BUDGET_USD = 10.0   # aylık sert tavan
 DAILY_BUDGET_USD = 1.0      # günlük tavan
-RUN_BUDGET_USD = 0.20       # koşu başına tavan
+RUN_BUDGET_USD = 0.50       # koşu başına tavan (pipeline'ın tamamı tek koşu sayılır)
 MAX_DRAFTS_PER_RUN = 5      # bir koşuda en fazla taslak
 MAX_OUTPUT_TOKENS = 4000    # tek çağrıda en fazla çıktı token'ı (görünmeyen düşünme token'ları dahil)
 MAX_SCHEMA_RETRIES = 1      # şemaya uymayan çıktı için tekrar sayısı
 EFFORT = "low"              # düşünme yoğunluğu: low | medium | high | xhigh | max
                             # Sonnet 5.5'te düşünme varsayılan açık ve effort varsayılanı high;
                             # kısa içerik yazımında bu, kesilen yanıtlara ve boşa maliyete yol açtı (bkz. docs/v0-degerlendirme.md).
+
+# --- v1 pipeline (insanın) ------------------------------------------------
+SOURCES_FILE = ROOT / "kaynaklar.toml"
+NEWS_MAX_AGE_DAYS = 3        # bundan eski haberler toplanmaz
+DEDUPE_DAYS = 30             # benzer başlık kontrolünün geriye bakma süresi
+TITLE_SIMILARITY = 0.8       # 0–1; bu oranın üstündeki başlıklar "aynı haber" sayılır
+MAX_NEWS_TO_CLASSIFY = 60    # bir koşuda sınıflanacak en fazla haber
+CLASSIFY_BATCH = 10          # tek çağrıda sınıflanan haber sayısı
+CLASSIFY_MAX_TOKENS = 2000
+MIN_SCORE = 0.6              # sınıflayıcı puanı bunun altındaysa seçilmez
+SELECT_TOP_N = 3             # araştırmaya gönderilecek en fazla haber
+RESEARCH_MAX_STEPS = 6       # araştırma ajanının en fazla model adımı
+PAGE_MAX_CHARS = 12_000      # bir sayfadan ajana verilen en fazla metin
 
 
 @dataclass(frozen=True)
@@ -39,17 +52,45 @@ class Settings:
     max_output_tokens: int = MAX_OUTPUT_TOKENS
     max_schema_retries: int = MAX_SCHEMA_RETRIES
     effort: str = EFFORT
+    # Sınıflayıcı (ucuz model)
+    classifier_model: str | None = None
+    classifier_price_input_per_mtok: float | None = None
+    classifier_price_output_per_mtok: float | None = None
+    classifier_effort: str = "low"
+    # v1 pipeline
+    sources_file: Path = SOURCES_FILE
+    news_max_age_days: int = NEWS_MAX_AGE_DAYS
+    dedupe_days: int = DEDUPE_DAYS
+    title_similarity: float = TITLE_SIMILARITY
+    max_news_to_classify: int = MAX_NEWS_TO_CLASSIFY
+    classify_batch: int = CLASSIFY_BATCH
+    classify_max_tokens: int = CLASSIFY_MAX_TOKENS
+    min_score: float = MIN_SCORE
+    select_top_n: int = SELECT_TOP_N
+    research_max_steps: int = RESEARCH_MAX_STEPS
+    page_max_chars: int = PAGE_MAX_CHARS
 
     @property
     def prices_known(self) -> bool:
         return self.price_input_per_mtok is not None and self.price_output_per_mtok is not None
 
+    @property
+    def classifier_prices_known(self) -> bool:
+        return (self.classifier_price_input_per_mtok is not None
+                and self.classifier_price_output_per_mtok is not None)
+
     def cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
-        """USD maliyet. Fiyat bilinmiyorsa 0 (yalnız kuru modda izin verilir)."""
+        """Yazar/araştırma modelinin USD maliyeti. Fiyat bilinmiyorsa 0 (yalnız kuru modda izin verilir)."""
         if not self.prices_known:
             return 0.0
         return (input_tokens * self.price_input_per_mtok
                 + output_tokens * self.price_output_per_mtok) / 1_000_000
+
+    def classifier_cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
+        if not self.classifier_prices_known:
+            return 0.0
+        return (input_tokens * self.classifier_price_input_per_mtok
+                + output_tokens * self.classifier_price_output_per_mtok) / 1_000_000
 
 
 def _float_env(name: str) -> float | None:
@@ -67,4 +108,7 @@ def load_settings(dry: bool) -> Settings:
         price_input_per_mtok=_float_env("PRICE_INPUT_PER_MTOK"),
         price_output_per_mtok=_float_env("PRICE_OUTPUT_PER_MTOK"),
         db_path=DATA_DIR / ("kuru.db" if dry else "hub.db"),
+        classifier_model=os.environ.get("CLASSIFIER_MODEL", "").strip() or None,
+        classifier_price_input_per_mtok=_float_env("CLASSIFIER_PRICE_INPUT_PER_MTOK"),
+        classifier_price_output_per_mtok=_float_env("CLASSIFIER_PRICE_OUTPUT_PER_MTOK"),
     )

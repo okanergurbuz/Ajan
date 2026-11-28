@@ -13,6 +13,10 @@ RUN_FIELDS = {
     "finished_at", "produced", "rejected", "llm_calls", "input_tokens",
     "output_tokens", "cost_usd", "est_cost_usd", "status", "error",
 }
+NEWS_FIELDS = {
+    "status", "drop_reason", "pillar", "score", "suspicious", "class_reason",
+    "research_json", "post_id",
+}
 
 
 def iso(dt: datetime) -> str:
@@ -105,14 +109,103 @@ class Repo:
 
     # --- gönderiler -------------------------------------------------------
     def add_post(self, *, run_id: int, status: str, pillar: str | None, fmt: str | None,
-                 hook: str | None, payload_json: str, reject_reason: str | None = None) -> int:
+                 hook: str | None, payload_json: str, reject_reason: str | None = None,
+                 note: str | None = None) -> int:
         with self.conn:
             cur = self.conn.execute(
-                "INSERT INTO posts (run_id, created_at, status, pillar, format, hook, payload_json, reject_reason) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                (run_id, now_iso(), status, pillar, fmt, hook, payload_json, reject_reason),
+                "INSERT INTO posts (run_id, created_at, status, pillar, format, hook, payload_json, "
+                "reject_reason, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, now_iso(), status, pillar, fmt, hook, payload_json, reject_reason, note),
             )
         return int(cur.lastrowid)
+
+    def search_posts(self, query: str, since_iso: str, limit: int = 5) -> list[sqlite3.Row]:
+        like = f"%{query}%"
+        return self.conn.execute(
+            "SELECT id, hook, created_at FROM posts WHERE status != 'reddedildi' AND created_at >= ? "
+            "AND (hook LIKE ? OR payload_json LIKE ?) ORDER BY id DESC LIMIT ?",
+            (since_iso, like, like, limit),
+        ).fetchall()
+
+    # --- haberler (v1) ------------------------------------------------------
+    def news_exists(self, url: str) -> bool:
+        return self.conn.execute("SELECT 1 FROM news WHERE url = ?", (url,)).fetchone() is not None
+
+    def recent_news_titles(self, since_iso: str) -> list[tuple[int, str]]:
+        rows = self.conn.execute(
+            "SELECT id, title FROM news WHERE fetched_at >= ? ORDER BY id", (since_iso,)
+        ).fetchall()
+        return [(r["id"], r["title"]) for r in rows]
+
+    def add_news(self, *, url: str, source: str, source_type: str, lang: str | None, title: str,
+                 summary: str | None, published_at: str | None, status: str = "yeni",
+                 drop_reason: str | None = None) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO news (url, source, source_type, lang, title, summary, published_at, "
+                "fetched_at, status, drop_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (url, source, source_type, lang, title, summary, published_at, now_iso(), status, drop_reason),
+            )
+        return int(cur.lastrowid)
+
+    def update_news(self, news_id: int, **fields: Any) -> None:
+        bad = set(fields) - NEWS_FIELDS
+        if bad:
+            raise ValueError(f"bilinmeyen alan(lar): {sorted(bad)}")
+        if not fields:
+            return
+        sets = ", ".join(f"{k} = ?" for k in fields)
+        with self.conn:
+            self.conn.execute(f"UPDATE news SET {sets} WHERE id = ?", [*fields.values(), news_id])
+
+    def get_news(self, news_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM news WHERE id = ?", (news_id,)).fetchone()
+
+    def news_by_status(self, status: str, limit: int = 100, since_iso: str | None = None,
+                       by_score: bool = False) -> list[sqlite3.Row]:
+        sql, args = "SELECT * FROM news WHERE status = ?", [status]
+        if since_iso:
+            sql += " AND published_at >= ?"
+            args.append(since_iso)
+        sql += (" ORDER BY score DESC, published_at DESC" if by_score else " ORDER BY published_at DESC")
+        sql += " LIMIT ?"
+        return self.conn.execute(sql, [*args, limit]).fetchall()
+
+    def list_news(self, limit: int = 30, status: str | None = None) -> list[sqlite3.Row]:
+        if status:
+            return self.conn.execute(
+                "SELECT * FROM news WHERE status = ? ORDER BY id DESC LIMIT ?", (status, limit)).fetchall()
+        return self.conn.execute("SELECT * FROM news ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    # --- sayfalar ve ajan adımları -----------------------------------------
+    def save_page(self, url: str, news_id: int | None, text: str) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO pages (url, news_id, fetched_at, text) VALUES (?, ?, ?, ?)",
+                (url, news_id, now_iso(), text),
+            )
+
+    def get_page(self, url: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM pages WHERE url = ?", (url,)).fetchone()
+
+    def add_agent_step(self, *, run_id: int, news_id: int | None, step: int, kind: str,
+                       ok: bool, tool: str | None = None, tool_input: str | None = None,
+                       result_excerpt: str | None = None, input_tokens: int = 0,
+                       output_tokens: int = 0, cost_usd: float = 0.0,
+                       stop_reason: str | None = None) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO agent_steps (run_id, news_id, step, created_at, kind, tool, tool_input, ok, "
+                "result_excerpt, input_tokens, output_tokens, cost_usd, stop_reason) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, news_id, step, now_iso(), kind, tool, tool_input, int(ok), result_excerpt,
+                 input_tokens, output_tokens, cost_usd, stop_reason),
+            )
+        return int(cur.lastrowid)
+
+    def list_agent_steps(self, run_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM agent_steps WHERE run_id = ? ORDER BY id", (run_id,)).fetchall()
 
     def recent_hooks(self, since_iso: str, limit: int = 20) -> list[str]:
         rows = self.conn.execute(

@@ -13,8 +13,30 @@ class LLMResult:
     stop_reason: str | None = None
 
 
+@dataclass
+class ToolCall:
+    id: str
+    name: str
+    input: dict
+
+
+@dataclass
+class ToolLLMResult:
+    content: list            # asistan mesajına AYNEN geri eklenecek bloklar (düşünme blokları dahil)
+    text: str
+    tool_calls: list[ToolCall]
+    input_tokens: int
+    output_tokens: int
+    stop_reason: str | None = None
+
+
 class LLMClient(Protocol):
     def complete(self, *, system: str, messages: list[dict], max_tokens: int) -> LLMResult: ...
+
+
+class ToolLLMClient(Protocol):
+    def complete_tools(self, *, system: str, messages: list[dict], tools: list[dict],
+                       max_tokens: int) -> ToolLLMResult: ...
 
 
 def estimate_tokens(text: str) -> int:
@@ -43,6 +65,25 @@ class AnthropicClient:
         text = "".join(b.text for b in resp.content if b.type == "text")
         return LLMResult(
             text=text,
+            input_tokens=resp.usage.input_tokens,
+            output_tokens=resp.usage.output_tokens,
+            stop_reason=resp.stop_reason,
+        )
+
+    def complete_tools(self, *, system: str, messages: list[dict], tools: list[dict],
+                       max_tokens: int) -> ToolLLMResult:
+        resp = self._client.messages.create(
+            model=self.model,
+            max_tokens=max_tokens,
+            system=system,
+            messages=messages,
+            tools=tools,
+            output_config={"effort": self.effort},
+        )
+        return ToolLLMResult(
+            content=resp.content,  # SDK blokları: düşünme blokları değiştirilmeden geri gönderilmeli
+            text="".join(b.text for b in resp.content if b.type == "text"),
+            tool_calls=[ToolCall(b.id, b.name, dict(b.input)) for b in resp.content if b.type == "tool_use"],
             input_tokens=resp.usage.input_tokens,
             output_tokens=resp.usage.output_tokens,
             stop_reason=resp.stop_reason,
