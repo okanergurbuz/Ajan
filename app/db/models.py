@@ -102,7 +102,24 @@ CREATE TABLE IF NOT EXISTS agent_steps (
     stop_reason    TEXT
 );
 
+-- v2a: bekçi denetimleri. Her tur ayrı satır; ölçüm (bekçi kaç hatayı yakaladı) buradan yapılır.
+CREATE TABLE IF NOT EXISTS audits (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    run_id        INTEGER REFERENCES agent_runs(id),
+    news_id       INTEGER REFERENCES news(id),
+    post_id       INTEGER REFERENCES posts(id),
+    round         INTEGER NOT NULL,            -- 1 = ilk taslak, 2+ = düzeltme turu, 0 = sonradan denetim
+    created_at    TEXT    NOT NULL,
+    model         TEXT,
+    same_family   INTEGER,                     -- 1: üreten ve denetleyen aynı model ailesinden
+    layer         INTEGER NOT NULL,            -- kararın verildiği katman: 1 betik, 2 model
+    verdict       TEXT    NOT NULL CHECK (verdict IN ('kabul', 'red', 'atlandi')),
+    findings_json TEXT,
+    cost_usd      REAL    NOT NULL DEFAULT 0
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at);
+CREATE INDEX IF NOT EXISTS idx_audits_post   ON audits (post_id);
 CREATE INDEX IF NOT EXISTS idx_news_status   ON news (status, published_at);
 CREATE INDEX IF NOT EXISTS idx_steps_run     ON agent_steps (run_id);
 CREATE INDEX IF NOT EXISTS idx_calls_run     ON llm_calls (run_id);

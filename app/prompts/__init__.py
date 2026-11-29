@@ -15,6 +15,7 @@ def _schema_for(name: str):
         "writer": schemas.PostDraft,
         "classifier": schemas.SiniflamaCiktisi,
         "researcher": schemas.ArastirmaSonucu,
+        "checker": schemas.DenetimSonucu,
     }[name]
 
 

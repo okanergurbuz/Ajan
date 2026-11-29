@@ -38,6 +38,12 @@ SELECT_TOP_N = 3             # araştırmaya gönderilecek en fazla haber
 RESEARCH_MAX_STEPS = 6       # araştırma ajanının en fazla model adımı
 PAGE_MAX_CHARS = 12_000      # bir sayfadan ajana verilen en fazla metin
 
+# --- v2a bekçi (insanın) --------------------------------------------------
+MAX_AUDIT_ROUNDS = 2         # bekçi red verirse yazarın en fazla düzeltme turu
+CHECKER_MAX_TOKENS = 4000    # denetçi çıktısı (görünmeyen düşünme dahil)
+CHECKER_EFFORT = "medium"
+AUDIT_SOURCE_MAX_CHARS = 24_000  # denetçiye verilen kaynak metnin toplam üst sınırı
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -69,6 +75,14 @@ class Settings:
     select_top_n: int = SELECT_TOP_N
     research_max_steps: int = RESEARCH_MAX_STEPS
     page_max_chars: int = PAGE_MAX_CHARS
+    # Bekçi (denetçi)
+    checker_model: str | None = None
+    checker_price_input_per_mtok: float | None = None
+    checker_price_output_per_mtok: float | None = None
+    checker_effort: str = CHECKER_EFFORT
+    checker_max_tokens: int = CHECKER_MAX_TOKENS
+    max_audit_rounds: int = MAX_AUDIT_ROUNDS
+    audit_source_max_chars: int = AUDIT_SOURCE_MAX_CHARS
 
     @property
     def prices_known(self) -> bool:
@@ -79,18 +93,34 @@ class Settings:
         return (self.classifier_price_input_per_mtok is not None
                 and self.classifier_price_output_per_mtok is not None)
 
-    def cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
-        """Yazar/araştırma modelinin USD maliyeti. Fiyat bilinmiyorsa 0 (yalnız kuru modda izin verilir)."""
-        if not self.prices_known:
+    @property
+    def checker_prices_known(self) -> bool:
+        return (self.checker_price_input_per_mtok is not None
+                and self.checker_price_output_per_mtok is not None)
+
+    @property
+    def checker_same_family(self) -> bool:
+        """Üreten ve denetleyen model aynı aileden mi (ör. ikisi de 'claude-...')."""
+        aile = lambda m: (m or "").split("-")[0].casefold()  # noqa: E731
+        return aile(self.checker_model) == aile(self.model_name)
+
+    @staticmethod
+    def _cost(pin: float | None, pout: float | None, i: int | float, o: int | float) -> float:
+        if pin is None or pout is None:  # fiyat bilinmiyorsa 0 (yalnız kuru modda izin verilir)
             return 0.0
-        return (input_tokens * self.price_input_per_mtok
-                + output_tokens * self.price_output_per_mtok) / 1_000_000
+        return (i * pin + o * pout) / 1_000_000
+
+    def cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
+        """Yazar/araştırma modelinin USD maliyeti."""
+        return self._cost(self.price_input_per_mtok, self.price_output_per_mtok, input_tokens, output_tokens)
 
     def classifier_cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
-        if not self.classifier_prices_known:
-            return 0.0
-        return (input_tokens * self.classifier_price_input_per_mtok
-                + output_tokens * self.classifier_price_output_per_mtok) / 1_000_000
+        return self._cost(self.classifier_price_input_per_mtok, self.classifier_price_output_per_mtok,
+                          input_tokens, output_tokens)
+
+    def checker_cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
+        return self._cost(self.checker_price_input_per_mtok, self.checker_price_output_per_mtok,
+                          input_tokens, output_tokens)
 
 
 def _float_env(name: str) -> float | None:
@@ -111,4 +141,7 @@ def load_settings(dry: bool) -> Settings:
         classifier_model=os.environ.get("CLASSIFIER_MODEL", "").strip() or None,
         classifier_price_input_per_mtok=_float_env("CLASSIFIER_PRICE_INPUT_PER_MTOK"),
         classifier_price_output_per_mtok=_float_env("CLASSIFIER_PRICE_OUTPUT_PER_MTOK"),
+        checker_model=os.environ.get("CHECKER_MODEL", "").strip() or None,
+        checker_price_input_per_mtok=_float_env("CHECKER_PRICE_INPUT_PER_MTOK"),
+        checker_price_output_per_mtok=_float_env("CHECKER_PRICE_OUTPUT_PER_MTOK"),
     )

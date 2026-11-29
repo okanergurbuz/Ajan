@@ -21,6 +21,7 @@
 
 ### Sorunlu / sonraki adımlar
 - **Alıntı ≠ anlam:** WebBrain taslağındaki bir iddia ("ücretli seçenek Compass") alıntının desteklediğinden fazlasını söylüyor; slayt 5'teki "veri bilgisayarında kalır" çıkarımı kaynakta yok. Birebir alıntı kontrolü bunları göremez → **v2 anlam denetçisi** (model) gerekli.
+  - **Düzeltme (2026-11-29, v2a):** Bu tespit yanlıştı. Yalnız alıntılara bakılarak yapılmıştı; sayfanın tamamında ikisi de geçiyor ("Compass isimli ücretli yapay zeka hizmeti sunuluyor", "Yerel model tercih edildiğinde yapay zeka işlemleri kullanıcının kendi cihazında gerçekleştirilebiliyor"). Asıl ders: dar bir alıntı, iddianın desteksiz olduğu anlamına gelmez; denetim kaynak metnin tamamına karşı yapılmalı. Bekçinin bu taslaktaki gerçek bulguları için bkz. `v2-degerlendirme.md`.
 - Sınıflama tavanı (60) ilk koşuda doldu; 21 haber "yeni" kaldı (sonraki koşuda sınıflanır). Günlük koşuda sorun değil.
 - Resmî kaynaklardan (OpenAI, Google, HF, GitHub) son 3 günde seçime giren olmadı; hepsi haber sitesi. Birincil kaynaklı bir koşu henüz görülmedi.
 - Sınıflayıcı puanları kaba (0,85 / 0,75 / 0,70); WhatsApp haberi AI/teknoloji nişinin kenarında. Eşik ve prompt birkaç koşudan sonra gözden geçirilmeli.

@@ -203,6 +203,40 @@ class Repo:
             )
         return int(cur.lastrowid)
 
+    def pages_for_news(self, news_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM pages WHERE news_id = ? ORDER BY fetched_at", (news_id,)).fetchall()
+
+    def get_post(self, post_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM posts WHERE id = ?", (post_id,)).fetchone()
+
+    def news_for_post(self, post_id: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM news WHERE post_id = ?", (post_id,)).fetchone()
+
+    # --- bekçi denetimleri ---------------------------------------------------
+    def add_audit(self, *, run_id: int | None, news_id: int | None, post_id: int | None, round: int,
+                  model: str | None, same_family: bool, layer: int, verdict: str,
+                  findings_json: str | None, cost_usd: float) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO audits (run_id, news_id, post_id, round, created_at, model, same_family, "
+                "layer, verdict, findings_json, cost_usd) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (run_id, news_id, post_id, round, now_iso(), model, int(same_family), layer, verdict,
+                 findings_json, cost_usd),
+            )
+        return int(cur.lastrowid)
+
+    def link_audits(self, audit_ids: list[int], post_id: int) -> None:
+        if not audit_ids:
+            return
+        with self.conn:
+            self.conn.executemany("UPDATE audits SET post_id = ? WHERE id = ?",
+                                  [(post_id, a) for a in audit_ids])
+
+    def audits_for_post(self, post_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM audits WHERE post_id = ? ORDER BY id", (post_id,)).fetchall()
+
     def list_agent_steps(self, run_id: int) -> list[sqlite3.Row]:
         return self.conn.execute(
             "SELECT * FROM agent_steps WHERE run_id = ? ORDER BY id", (run_id,)).fetchall()

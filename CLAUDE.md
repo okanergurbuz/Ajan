@@ -29,7 +29,7 @@ Ayrıntılı bağlam: `docs/KONUSMA-VE-PROJE-BAGLAMI.md` (her oturumda okuma; ya
 
 ## Yapı
 Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsanın dosyaları: `kaynaklar.toml`, `app/prompts/*.md`, `app/config.py` tavanları, `ANAYASA.md`.
-- `app/pipeline.py` — v1 akışı: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik)
+- `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, kararı betik verir; red → en fazla 2 düzeltme turu; `audits` tablosu)
 - `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
 - `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — okuma/inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
 
@@ -38,18 +38,19 @@ Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsan�
 python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.txt
 python -m app.pipeline [--kuru] [--secim N] [--sadece-topla]   # v1 akışı
 python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız taslak
+python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
 python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
 pytest                                                         # testler API çağırmaz
 ```
 
-## Mevcut aşama: v1 — merdiven + ilk ajan (çalışıyor)
-Kalan: arayüz kararı, ret nedenlerinden stil kuralı. Sonraki: v2 anlam denetçisi (model) + naif vs merdiven ölçümü · v3 istatistikten öğrenme.
+## Mevcut aşama: v2a — bekçi (çalışıyor)
+v1 merdiven + araştırma ajanı tamam. Kalan: arayüz, ret nedenlerinden stil kuralı, v2b naif vs merdiven ölçümü · v3 istatistikten öğrenme. Notlar: `docs/v*-degerlendirme.md`.
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
 - Motor: **Yol A** — kendi ajan döngüsü, Python + Anthropic SDK.
 - Hesap dili: **Türkçe.** Gönderi metinleri Türkçe üretilir.
-- Modeller: yazar/araştırma `claude-sonnet-5-5` (effort low), sınıflayıcı `claude-haiku-5-5`. OpenAI anahtarı **yok** → bekçi şimdilik Claude, "aynı aileden" uyarısıyla.
+- Modeller: yazar/araştırma `claude-sonnet-5-5` (effort low), sınıflayıcı ve bekçi `claude-haiku-5-5`. OpenAI anahtarı **yok** → bekçi Claude, kararları "aynı aile" uyarısıyla kaydedilir.
 - Bütçe: **aylık 10 $**, günlük 1 $, koşu (pipeline) başına 0,50 $.
 - Web araması yok: ajan yalnız haberin kendi alan adındaki sayfaları okur (izin listesi).
 

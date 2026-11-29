@@ -20,13 +20,15 @@ from app.generate import _utf8_console
 from app.schemas import ETIKET_EMOJI
 
 
-def render(row) -> str:
+def render(row, audits=()) -> str:
     out = [f"── #{row['id']} · {row['status']} · {row['pillar']} · {row['format']} · {row['created_at']}"]
     data = json.loads(row["payload_json"])
     if row["status"] == "reddedildi" and "ham" in data:
         out.append(f"   Red nedeni: {row['reject_reason']}")
         out.append(f"   Ham yanıt (ilk 300 karakter): {data['ham'][:300]!r}")
         return "\n".join(out)
+    if row["reject_reason"]:
+        out.append(f"   RED: {row['reject_reason']}")
 
     out.append(f"   KANCA: {data['kanca']}")
     for s in data.get("slaytlar", []):
@@ -49,6 +51,11 @@ def render(row) -> str:
         out.append(f"   ⚠ eksik: {e}")
     if row["note"]:
         out.append(f"   NOT: {row['note']}")
+    if audits:
+        turlar = " → ".join(f"{'sonradan' if a['round'] == 0 else 'tur ' + str(a['round'])}: {a['verdict']}"
+                            for a in audits)
+        aile = " · ⚠ aynı aile" if any(a["same_family"] for a in audits) else ""
+        out.append(f"   BEKÇİ: {turlar} · {sum(a['cost_usd'] for a in audits):.4f} ${aile}")
     return "\n".join(out)
 
 
@@ -127,7 +134,7 @@ def main(argv: list[str] | None = None) -> int:
         if not rows:
             print("Gönderi yok.")
         for row in rows:
-            print(render(row) + "\n")
+            print(render(row, repo.audits_for_post(row["id"])) + "\n")
     finally:
         repo.close()
     return 0

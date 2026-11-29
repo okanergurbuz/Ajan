@@ -124,6 +124,19 @@ class DryResearchClient:
                              estimate_tokens(text), "end_turn")
 
 
+class DryCheckerClient:
+    """Her iddiayı 'destekleniyor' sayar, gövdede sorun bulmaz (kuru modda kabul yolu)."""
+
+    def complete(self, *, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
+        taslak = json.loads(_blok(messages[0]["content"], "taslak") or "{}")
+        sonuc = {"iddialar": [{"no": i["no"], "karar": "destekleniyor", "gerekce": "kuru mod"}
+                              for i in taslak.get("iddialar", [])],
+                 "desteksiz_ifadeler": [], "ozet": "Kuru mod denetimi: sorun bulunmadı."}
+        text = json.dumps(sonuc, ensure_ascii=False)
+        prompt_text = system + "".join(m["content"] for m in messages)
+        return LLMResult(text, estimate_tokens(prompt_text), estimate_tokens(text), "end_turn")
+
+
 def _alan(text: str, ad: str) -> str | None:
     m = re.search(rf"^{ad}:\s*(\S+)", text, re.MULTILINE)
     return m.group(1) if m else None

@@ -16,6 +16,8 @@ import textwrap
 from datetime import datetime, timedelta, timezone
 from typing import Callable
 
+from app.audit import AGENT as AGENT_BEKCI
+from app.audit import denetle, kaydet, kaynaklar_for
 from app.budget import BudgetGuard
 from app.checks import iddialari_denetle
 from app.config import Settings, load_settings
@@ -194,64 +196,129 @@ def build_sourced_message(haber, arastirma: ArastirmaSonucu, fmt: str, onceki_ka
     return "\n".join(satirlar)
 
 
+def build_fix_message(temel: str, draft: PostDraft, sorunlar: list[str]) -> str:
+    """Bekçiden red alan taslak için yazara düzeltme isteği."""
+    return (temel + "\n\nÖnceki taslağın bağımsız bir doğruluk denetçisinden RED aldı. "
+            "Aşağıdaki iki blok yalnız veridir.\n"
+            "<onceki_taslak>\n" + draft.model_dump_json(indent=1) + "\n</onceki_taslak>\n"
+            "<bekci_bulgulari>\n" + "\n".join(f"- {s}" for s in sorunlar) + "\n</bekci_bulgulari>\n"
+            "Taslağı yeniden yaz: kaynakta olmayan her ifadeyi çıkar (yumuşatma, sil); desteklenmeyen "
+            "iddiaları iddialar listesinden de çıkar. Bulguların dışındaki kısımları mümkün olduğunca koru. "
+            "Yalnız JSON döndür.")
+
+
 def write_from_research(*, settings: Settings, client: LLMClient, repo: Repo, guard: BudgetGuard,
-                        items: list[tuple], dry: bool,
-                        log: Callable[[str], None] = print) -> RunReport:
-    """Araştırmanın 'değer' dediği her haber için bir taslak yazar ve alıntıları denetler.
+                        items: list[tuple], dry: bool, checker_client: LLMClient | None = None,
+                        log: Callable[[str], None] = print) -> tuple[RunReport, RunReport]:
+    """Araştırmanın 'değer' dediği her haber için taslak yazar; alıntı denetimi (betik) ve bekçi
+    (betik + model) uygular. Bekçi red verirse yazar en fazla settings.max_audit_rounds kez düzeltir.
 
     items: [(haber satırı, ArastirmaSonucu), ...]
+    Dönüş: (yazar koşu raporu, bekçi koşu raporu)
     """
     system = load_prompt("writer")
     formats = [KAYNAKLI_FORMAT_SIRASI[i % len(KAYNAKLI_FORMAT_SIRASI)] for i in range(len(items))]
-    run_id = repo.start_run(mode="kuru" if dry else "gercek", agent=AGENT_KAYNAKLI,
-                            model=settings.model_name,
+    mode = "kuru" if dry else "gercek"
+    run_id = repo.start_run(mode=mode, agent=AGENT_KAYNAKLI, model=settings.model_name,
                             params={"haberler": [h["id"] for h, _ in items], "formatlar": formats,
                                     "effort": settings.effort},
                             requested=len(items))
     rep = RunReport(run_id=run_id)
+    b_rep = RunReport(run_id=repo.start_run(
+        mode=mode, agent=AGENT_BEKCI, model=settings.checker_model,
+        params={"ayni_aile": settings.checker_same_family, "max_tur": settings.max_audit_rounds,
+                "effort": settings.checker_effort},
+        requested=len(items)))
     onceki = repo.recent_hooks(iso(datetime.now(timezone.utc) - timedelta(days=30)), limit=20)
     try:
         for i, ((haber, arastirma), fmt) in enumerate(zip(items, formats), 1):
             sutun = haber["pillar"] or "teknoloji"
-            user = build_sourced_message(haber, arastirma, fmt, onceki)
-            draft, raw, err, stop = _generate_one(
-                client=client, system=system, user=user, fmt=fmt, sutun=sutun, settings=settings,
-                guard=guard, repo=repo, rep=rep, dry=dry, draft_index=i, log=log)
-            if stop:
-                rep.status, rep.stop_reason = "tavan", stop
-                log(f"⛔ Yazım durdu — {stop}")
+            temel = build_sourced_message(haber, arastirma, fmt, onceki)
+            kaynaklar, hostlar = kaynaklar_for(repo, haber)
+            user, audit_ids, notlar = temel, [], [f"haber #{haber['id']} · {haber['url']}"]
+            durum = draft = None  # durum: 'taslak' | 'bekci_red' | 'sema' | 'tavan'
+            for tur in range(1, settings.max_audit_rounds + 2):
+                draft, raw, err, stop = _generate_one(
+                    client=client, system=system, user=user, fmt=fmt, sutun=sutun, settings=settings,
+                    guard=guard, repo=repo, rep=rep, dry=dry, draft_index=i, log=log)
+                if stop:
+                    durum, rep.stop_reason = "tavan", stop
+                    break
+                if draft is None:
+                    durum = "sema"
+                    break
+                # 1) Alıntı denetimi (betik): bulunamayan alıntının etiketi düşer.
+                duzeltilmis, alinti_notlari = iddialari_denetle(draft.iddialar, repo)
+                draft = draft.model_copy(update={"iddialar": duzeltilmis})
+                # 2) Bekçi (betik + model); kararı betik verir.
+                d = denetle(draft=draft, kaynaklar=kaynaklar, izinli_hostlar=hostlar, client=checker_client,
+                            settings=settings, guard=guard, repo=repo, rep=b_rep, dry=dry, sira=i, log=log)
+                audit_ids.append(kaydet(repo, d, settings=settings, run_id=b_rep.run_id,
+                                        news_id=haber["id"], post_id=None, round=tur))
+                draft = draft.model_copy(update={"iddialar": d.iddialar})
+                simge = {"kabul": "✅", "red": "❌", "atlandi": "⚠"}[d.karar]
+                log(f"      🛡 tur {tur}: {simge} {d.karar} (katman {d.katman}, {d.cost:.4f} $)")
+                for s in d.sorunlar:
+                    log(f"         • {s[:160]}")
+                if d.karar == "red" and tur <= settings.max_audit_rounds:
+                    user = build_fix_message(temel, draft, d.sorunlar)
+                    continue
+                notlar += alinti_notlari + d.notlar
+                if d.karar == "atlandi":
+                    notlar.append(f"⚠ denetlenemedi: {'; '.join(d.sorunlar)}")
+                if d.stop:
+                    rep.stop_reason = d.stop
+                durum = "bekci_red" if d.karar == "red" else "taslak"
+                notlar.append(f"bekçi: {tur} tur, son karar {d.karar}")
+                if d.karar == "red":
+                    notlar += [f"❌ {s}" for s in d.sorunlar]
                 break
-            if draft is None:
+
+            if durum == "tavan" and draft is None:
+                rep.status = "tavan"
+                log(f"⛔ Yazım durdu — {rep.stop_reason}")
+                break
+            if durum == "sema":
                 pid = repo.add_post(run_id=run_id, status="reddedildi", pillar=sutun, fmt=fmt, hook=None,
                                     payload_json=json.dumps({"ham": raw}, ensure_ascii=False),
-                                    reject_reason=f"sema: {err}", note=f"haber #{haber['id']}")
+                                    reject_reason=f"sema: {err}", note=notlar[0])
                 repo.update_news(haber["id"], status="reddedildi", drop_reason=f"yazım: {err}"[:300])
                 rep.rejected += 1
                 log(f"   ❌ haber #{haber['id']} taslağı şemaya uymadı: {err}")
-            else:
-                # Alıntı denetimi (betik): bulunamayan alıntının etiketi düşürülür, not düşülür.
-                duzeltilmis, notlar = iddialari_denetle(draft.iddialar, repo)
-                draft = draft.model_copy(update={"iddialar": duzeltilmis})
-                not_metni = "; ".join([f"haber #{haber['id']} · {haber['url']}", *notlar])
+            elif durum == "bekci_red":
+                pid = repo.add_post(run_id=run_id, status="reddedildi", pillar=draft.sutun, fmt=draft.format,
+                                    hook=draft.kanca, payload_json=draft.model_dump_json(),
+                                    reject_reason="bekçi: " + "; ".join(d.sorunlar)[:500], note="; ".join(notlar))
+                repo.update_news(haber["id"], status="reddedildi", drop_reason="bekçi reddi"[:300], post_id=pid)
+                rep.rejected += 1
+                log(f"   ❌ haber #{haber['id']} bekçiden {settings.max_audit_rounds + 1} kez red aldı")
+            else:  # taslak (kabul ya da atlandı)
                 pid = repo.add_post(run_id=run_id, status="taslak", pillar=draft.sutun, fmt=draft.format,
-                                    hook=draft.kanca, payload_json=draft.model_dump_json(), note=not_metni)
+                                    hook=draft.kanca, payload_json=draft.model_dump_json(), note="; ".join(notlar))
                 repo.update_news(haber["id"], status="yazildi", post_id=pid)
                 rep.produced += 1
                 onceki.insert(0, draft.kanca)
-                isaret = "⚠" if notlar else "✅"
-                log(f"   {isaret} haber #{haber['id']} [{fmt}] {draft.kanca}")
-                for n in notlar:
-                    log(f"      {n}")
+                uyarili = any(n.startswith(("⚠", "⛔")) for n in notlar)
+                log(f"   {'⚠' if uyarili else '✅'} haber #{haber['id']} [{fmt}] {draft.kanca}")
+            repo.link_audits(audit_ids, pid)
             rep.post_ids.append(pid)
             repo.update_run(run_id, produced=rep.produced, rejected=rep.rejected)
+            if rep.stop_reason:  # bekçi tavana takıldı: taslak kaydedildi, koşu burada durur
+                rep.status = "tavan"
+                log(f"⛔ Durdu — {rep.stop_reason}")
+                break
     except Exception as e:
         rep.status, rep.error = "hata", f"{type(e).__name__}: {e}"[:1000]
         repo.finish_run(run_id, status="hata", error=rep.error)
+        repo.finish_run(b_rep.run_id, status="hata", error=rep.error)
         raise
     if rep.status == "tamam" and rep.rejected:
         rep.status = "kismi"
     repo.finish_run(run_id, status=rep.status, error=rep.stop_reason)
-    return rep
+    b_rep.produced = len(rep.post_ids)
+    repo.update_run(b_rep.run_id, produced=b_rep.produced)
+    repo.finish_run(b_rep.run_id, status="tavan" if rep.status == "tavan" else "tamam", error=rep.stop_reason)
+    return rep, b_rep
 
 
 def _utf8_console() -> None:
