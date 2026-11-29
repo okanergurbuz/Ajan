@@ -45,12 +45,16 @@ def estimate_tokens(text: str) -> int:
 
 
 class AnthropicClient:
-    def __init__(self, model: str, effort: str):
+    def __init__(self, model: str, effort: str | None):
+        """effort=None: modelin varsayılan düşünme yoğunluğu (output_config gönderilmez)."""
         import anthropic  # kuru mod ve testler bu paketi yüklemeden çalışsın diye burada
 
         self._client = anthropic.Anthropic()  # ANTHROPIC_API_KEY ortamdan okunur
         self.model = model
         self.effort = effort
+
+    def _ek(self) -> dict:
+        return {"output_config": {"effort": self.effort}} if self.effort else {}
 
     def complete(self, *, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
         # Düşünme token'ları görünmez ama output_tokens'a sayılır ve max_tokens'tan düşer;
@@ -60,7 +64,7 @@ class AnthropicClient:
             max_tokens=max_tokens,
             system=system,
             messages=messages,
-            output_config={"effort": self.effort},
+            **self._ek(),
         )
         text = "".join(b.text for b in resp.content if b.type == "text")
         return LLMResult(
@@ -78,7 +82,7 @@ class AnthropicClient:
             system=system,
             messages=messages,
             tools=tools,
-            output_config={"effort": self.effort},
+            **self._ek(),
         )
         return ToolLLMResult(
             content=resp.content,  # SDK blokları: düşünme blokları değiştirilmeden geri gönderilmeli

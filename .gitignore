@@ -16,3 +16,6 @@ data/
 
 # Yerel önizleme ayarı (mutlak yol içerir)
 .claude/launch.json
+
+# Ölçüm çalışma verisi: snapshot, sayfa önbelleği, geçici veritabanları (kaynak metinler telifli)
+olc/veri/

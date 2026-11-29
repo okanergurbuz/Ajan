@@ -1,0 +1,110 @@
+{
+ "etiket": "2026-11-29-sonnet-5-5",
+ "tarih": "2026-11-29",
+ "kuru": false,
+ "girdi": {
+  "haber": 36,
+  "kaynaklar": {
+   "Webtekno": 17,
+   "Webrazzi": 11,
+   "TechCrunch AI": 5,
+   "The Verge AI": 2,
+   "Hugging Face Blog": 1
+  }
+ },
+ "modeller": {
+  "siniflayici": "claude-haiku-5-5",
+  "yazar": "claude-sonnet-5-5",
+  "yazar_effort": "low",
+  "bekci": "claude-haiku-5-5",
+  "naif": "claude-sonnet-5-5",
+  "naif_effort": "varsayılan",
+  "hakem": "claude-opus-5-5",
+  "hakem_effort": "medium"
+ },
+ "ozet": {
+  "merdiven": {
+   "cagri": 14,
+   "input_tokens": 78463,
+   "output_tokens": 20652,
+   "maliyet": 0.1770522,
+   "sure_sn": 105.47352669999964
+  },
+  "naif": {
+   "cagri": 2,
+   "input_tokens": 35721,
+   "output_tokens": 12304,
+   "maliyet": 0.194482,
+   "sure_sn": 80.51222010000129
+  },
+  "hakem": {
+   "cagri": 4,
+   "input_tokens": 33568,
+   "output_tokens": 5709,
+   "maliyet": 0.24845199999999998,
+   "sure_sn": 0.0
+  }
+ },
+ "yollar": {
+  "merdiven": {
+   "taslak": 1,
+   "alinti": {
+    "iddia": 3,
+    "kaynakli": 3,
+    "alinti_bulunan": 3,
+    "alinti_bulunamayan": 0,
+    "birincil_ihlali": 0
+   },
+   "hakem": {
+    "denetlenen": 1,
+    "temiz": 1,
+    "destekleniyor": 3,
+    "kismen": 0,
+    "desteklenmiyor": 0,
+    "desteksiz_ifade": 0
+   }
+  },
+  "naif": {
+   "taslak": 3,
+   "alinti": {
+    "iddia": 22,
+    "kaynakli": 22,
+    "alinti_bulunan": 22,
+    "alinti_bulunamayan": 0,
+    "birincil_ihlali": 0
+   },
+   "hakem": {
+    "denetlenen": 3,
+    "temiz": 2,
+    "destekleniyor": 20,
+    "kismen": 2,
+    "desteklenmiyor": 0,
+    "desteksiz_ifade": 3
+   }
+  }
+ },
+ "bilgi": {
+  "merdiven": {
+   "secilen": [
+    28,
+    13
+   ],
+   "bekci_reddi": 0,
+   "tavan": false,
+   "okunan_sayfa": 2
+  },
+  "naif": {
+   "secilen": [
+    13,
+    28,
+    15
+   ],
+   "durum": "tamam",
+   "adim": 2,
+   "okunan_sayfa": 3
+  }
+ },
+ "notlar": [
+  "Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli."
+ ]
+}

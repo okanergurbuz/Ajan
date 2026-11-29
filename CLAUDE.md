@@ -32,6 +32,7 @@ Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsan�
 - `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, kararı betik verir; red → en fazla 2 düzeltme turu; `audits` tablosu)
 - `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
 - `ui/hub.py` — Streamlit hub (yalnız localhost, model çağırmaz, paylaşım düğmesi YOK); iş mantığı `app/review.py` (onay/ret/düzenleme/paylaşıldı + metrikler, `reviews` tablosu)
+- `olc/` — v2b ölçümü: `naif.py` (tek ajan), `hakem.py` (kör Opus + betik alıntı ölçütü), `karsilastir.py`; `olc/veri/` git'e girmez (telifli kaynak metin)
 - `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — terminalden inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
 
 ## Komutlar
@@ -41,6 +42,7 @@ python -m app.pipeline [--kuru] [--secim N] [--sadece-topla]   # v1 akışı
 python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız taslak
 python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
 streamlit run ui/hub.py                                        # hub: http://localhost:8501
+python -m olc.karsilastir [--kuru] [--snapshot S --etiket E]   # v2b: naif yol vs merdiven → olc/SONUC.md
 python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
 pytest                                                         # testler API çağırmaz
 ```

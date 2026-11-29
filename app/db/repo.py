@@ -204,6 +204,9 @@ class Repo:
             )
         return int(cur.lastrowid)
 
+    def list_pages(self) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM pages ORDER BY fetched_at").fetchall()
+
     def pages_for_news(self, news_id: int) -> list[sqlite3.Row]:
         return self.conn.execute(
             "SELECT * FROM pages WHERE news_id = ? ORDER BY fetched_at", (news_id,)).fetchall()
