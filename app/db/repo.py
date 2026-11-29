@@ -13,6 +13,7 @@ RUN_FIELDS = {
     "finished_at", "produced", "rejected", "llm_calls", "input_tokens",
     "output_tokens", "cost_usd", "est_cost_usd", "status", "error",
 }
+POST_FIELDS = {"status", "payload_json"}
 NEWS_FIELDS = {
     "status", "drop_reason", "pillar", "score", "suspicious", "class_reason",
     "research_json", "post_id",
@@ -236,6 +237,62 @@ class Repo:
     def audits_for_post(self, post_id: int) -> list[sqlite3.Row]:
         return self.conn.execute(
             "SELECT * FROM audits WHERE post_id = ? ORDER BY id", (post_id,)).fetchall()
+
+    # --- insan kararları (hub) ------------------------------------------------
+    def update_post(self, post_id: int, **fields: Any) -> None:
+        bad = set(fields) - POST_FIELDS
+        if bad:
+            raise ValueError(f"bilinmeyen alan(lar): {sorted(bad)}")
+        sets = ", ".join(f"{k} = ?" for k in fields)
+        with self.conn:
+            self.conn.execute(f"UPDATE posts SET {sets} WHERE id = ?", [*fields.values(), post_id])
+
+    def add_review(self, *, post_id: int, action: str, reason: str | None = None, note: str | None = None,
+                   before_json: str | None = None, after_json: str | None = None,
+                   edit_ratio: float | None = None, link: str | None = None) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO reviews (post_id, created_at, action, reason, note, before_json, after_json, "
+                "edit_ratio, link) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (post_id, now_iso(), action, reason, note, before_json, after_json, edit_ratio, link),
+            )
+        return int(cur.lastrowid)
+
+    def reviews_for_post(self, post_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM reviews WHERE post_id = ? ORDER BY id", (post_id,)).fetchall()
+
+    def review_counts(self) -> dict[str, int]:
+        """İnsanın son kararına göre taslak sayıları (her taslağın en son onay/ret/paylaşım kaydı)."""
+        rows = self.conn.execute(
+            "SELECT action, COUNT(*) FROM reviews r WHERE action != 'duzenleme' AND id = ("
+            "  SELECT MAX(id) FROM reviews WHERE post_id = r.post_id AND action != 'duzenleme') "
+            "GROUP BY action").fetchall()
+        return {r[0]: r[1] for r in rows}
+
+    def reject_reasons(self) -> list[tuple[str, int]]:
+        rows = self.conn.execute(
+            "SELECT reason, COUNT(*) FROM reviews WHERE action = 'ret' GROUP BY reason ORDER BY 2 DESC").fetchall()
+        return [(r[0], r[1]) for r in rows]
+
+    def approval_edit_ratios(self) -> list[float]:
+        rows = self.conn.execute(
+            "SELECT edit_ratio FROM reviews WHERE action = 'onay' AND edit_ratio IS NOT NULL").fetchall()
+        return [r[0] for r in rows]
+
+    # --- maliyet ve koşu özetleri ------------------------------------------
+    def cost_by_agent(self, since_iso: str) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT agent, COUNT(*) AS kosu, SUM(llm_calls) AS cagri, SUM(cost_usd) AS maliyet "
+            "FROM agent_runs WHERE mode = 'gercek' AND started_at >= ? GROUP BY agent ORDER BY maliyet DESC",
+            (since_iso,)).fetchall()
+
+    def list_runs(self, limit: int = 20) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM agent_runs ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+
+    def audit_verdicts(self, first_round_only: bool = False) -> dict[str, int]:
+        sql = "SELECT verdict, COUNT(*) FROM audits WHERE round " + ("= 1" if first_round_only else ">= 1")
+        return {r[0]: r[1] for r in self.conn.execute(sql + " GROUP BY verdict").fetchall()}
 
     def list_agent_steps(self, run_id: int) -> list[sqlite3.Row]:
         return self.conn.execute(

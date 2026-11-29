@@ -13,3 +13,6 @@ venv/
 # Yerel veri (taslaklar, koşu kayıtları)
 data/
 *.db
+
+# Yerel önizleme ayarı (mutlak yol içerir)
+.claude/launch.json

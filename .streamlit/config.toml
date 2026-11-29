@@ -1,0 +1,11 @@
+# Hub yalnız bu bilgisayardan açılır; aynı ağdaki başka cihazlar erişemez.
+[server]
+address = "localhost"
+port = 8501
+headless = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"   # "Deploy" (buluta yayımla) düğmesini gizler

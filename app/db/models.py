@@ -118,7 +118,22 @@ CREATE TABLE IF NOT EXISTS audits (
     cost_usd      REAL    NOT NULL DEFAULT 0
 );
 
+-- İnsanın kararları (hub). Onay oranı, düzenleme miktarı ve ret nedenleri buradan ölçülür.
+CREATE TABLE IF NOT EXISTS reviews (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id     INTEGER NOT NULL REFERENCES posts(id),
+    created_at  TEXT    NOT NULL,
+    action      TEXT    NOT NULL CHECK (action IN ('onay', 'ret', 'duzenleme', 'paylasildi')),
+    reason      TEXT,                          -- ret kategorisi
+    note        TEXT,
+    before_json TEXT,                          -- düzenleme öncesi
+    after_json  TEXT,                          -- düzenleme sonrası
+    edit_ratio  REAL,                          -- 0 = değişmedi, 1 = tamamen değişti
+    link        TEXT                           -- paylaşılan gönderinin adresi (insan girer)
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at);
+CREATE INDEX IF NOT EXISTS idx_reviews_post  ON reviews (post_id);
 CREATE INDEX IF NOT EXISTS idx_audits_post   ON audits (post_id);
 CREATE INDEX IF NOT EXISTS idx_news_status   ON news (status, published_at);
 CREATE INDEX IF NOT EXISTS idx_steps_run     ON agent_steps (run_id);

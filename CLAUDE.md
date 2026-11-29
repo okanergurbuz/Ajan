@@ -31,7 +31,8 @@ Ayrıntılı bağlam: `docs/KONUSMA-VE-PROJE-BAGLAMI.md` (her oturumda okuma; ya
 Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsanın dosyaları: `kaynaklar.toml`, `app/prompts/*.md`, `app/config.py` tavanları, `ANAYASA.md`.
 - `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, kararı betik verir; red → en fazla 2 düzeltme turu; `audits` tablosu)
 - `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
-- `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — okuma/inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
+- `ui/hub.py` — Streamlit hub (yalnız localhost, model çağırmaz, paylaşım düğmesi YOK); iş mantığı `app/review.py` (onay/ret/düzenleme/paylaşıldı + metrikler, `reviews` tablosu)
+- `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — terminalden inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
 
 ## Komutlar
 ```
@@ -39,12 +40,13 @@ python -m venv .venv && .venv\Scripts\activate && pip install -r requirements.tx
 python -m app.pipeline [--kuru] [--secim N] [--sadece-topla]   # v1 akışı
 python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız taslak
 python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
+streamlit run ui/hub.py                                        # hub: http://localhost:8501
 python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
 pytest                                                         # testler API çağırmaz
 ```
 
-## Mevcut aşama: v2a — bekçi (çalışıyor)
-v1 merdiven + araştırma ajanı tamam. Kalan: arayüz, ret nedenlerinden stil kuralı, v2b naif vs merdiven ölçümü · v3 istatistikten öğrenme. Notlar: `docs/v*-degerlendirme.md`.
+## Mevcut aşama: v2a bekçi + hub (çalışıyor)
+v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub tamam. Kalan: ret nedenlerinden stil kuralı (veri birikince), v2b naif vs merdiven ölçümü · v3 istatistikten öğrenme. Notlar: `docs/v*-degerlendirme.md`.
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
@@ -53,9 +55,9 @@ v1 merdiven + araştırma ajanı tamam. Kalan: arayüz, ret nedenlerinden stil k
 - Modeller: yazar/araştırma `claude-sonnet-5-5` (effort low), sınıflayıcı ve bekçi `claude-haiku-5-5`. OpenAI anahtarı **yok** → bekçi Claude, kararları "aynı aile" uyarısıyla kaydedilir.
 - Bütçe: **aylık 10 $**, günlük 1 $, koşu (pipeline) başına 0,50 $.
 - Web araması yok: ajan yalnız haberin kendi alan adındaki sayfaları okur (izin listesi).
+- Arayüz: **Streamlit hub** (2026-11-29). Pipeline hub'dan değil terminalden çalıştırılır.
 
 ## Açık kararlar
-- Arayüz: Streamlit / Telegram / Ajan Ofisi
 - Tek cümlelik niş (öneri: "teknolojiyle üretken olmak isteyen öğrenciler")
 - `ANAYASA.md` metni (proje sahibi yazacak)
 
