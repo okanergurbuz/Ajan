@@ -113,3 +113,31 @@ Aşama maliyeti (merdiven, 11-29 → 11-30):
 - **Taslak başına maliyet %37 düştü (0,177 → 0,111 $), ama naif yol hâlâ 1,7× ucuz.** Doğrulukta merdiven önde: 2/2 temiz, kaynaksız ifade 0 (naif 3).
 - **Kalan en büyük israf: #13 (Android widget).** Sınıflayıcı iki gün de yüksek puan verdi (0,75 / 0,70), araştırma ajanı iki gün de "beta, yalnız Pixel; öğrenci bugün kullanamaz" diye eledi → her seferinde ~0,04 $ boşa. Sınıflayıcı ile araştırmacının "değer" ölçütü uyuşmuyor. Niş "teknolojiyi takip eden herkes"e genişleyince bu haber değerli sayılabilir; niş değişikliğinden sonra yeniden bakılmalı.
 - **Bekçi ince bir hatayı yakaladı:** #14'te kaynak ortak limitin "planlandığını" söylüyor, taslak "uygulandığını" yazmış → iddia kısmen, etiket ⛔'ya düşürüldü. Hakem de aynı iddiayı "kısmen" buldu.
+
+## v2d — niş genişletme + samimi/reklamsız stil (2026-11-30)
+
+Değişiklik: niş "teknolojiyi takip eden ve onu gerçekten işine katmak isteyenler; öğrenciler de dahil" (yazar, sınıflayıcı, araştırmacı); yazara reklamsız/samimi stil kuralı; araştırmacıda "henüz herkese açık olmaması tek başına değmez sebebi değil". Aynı 36 haber, aynı sayfa önbelleği. Maliyet 0,505 $ (hakem dahil).
+
+| | Merdiven v2c | Merdiven v2d | Naif (11-29) |
+| --- | --- | --- | --- |
+| Geçerli taslak | 2 | 3 | 3 |
+| Toplam maliyet | 0,222 $ | 0,367 $ | 0,195 $ |
+| Taslak başına | 0,111 $ | 0,122 $ | 0,065 $ |
+| Hakem: temiz | 2/2 | 1/2 (1 taslak tavan yüzünden denetlenemedi) | 2/3 |
+
+Aşama maliyeti v2d: sınıflayıcı 0,004 · araştırma **0,188** (10 çağrı) · yazar 0,167 (5 çağrı) · bekçi 0,009 $.
+
+### Okuma
+- **İyi: #13 artık israf değil.** Niş ve araştırmacı kuralı sayesinde Android widget haberi "değer" sayıldı → 3 taslak; iki gündür araştırılıp atılan haber bu kez yazıldı.
+- **Sorun 1 — araştırma ajanı aynı sayfayı 5 kez okudu (#13).** Adım 2–5'te aynı adrese `sayfa_oku` çağırdı; her adım bağlamı ~1.600 token büyüttü, ~0,06 $ boşa gitti; 6 adım sınırının son adım uyarısıyla durdu. Döngü sınırı işe yaradı ama araç tekrar okumayı engellemiyor.
+- **Sorun 2 — "many" → "çoğu" kayması tekrar etti** (ilk gün naif D'de de vardı). Bekçi (Haiku) kabul etti, hakem (Opus) "kısmen + 2 desteksiz ifade" dedi. Nicelik ifadesini güçlendirme (many → çoğu, may → -ecek) bekçinin kaçırdığı sistematik bir hata türü.
+- **Hakem günlük tavana takıldı:** WebBrain taslağı (C) denetlenemedi. Tavan doğru çalıştı; ölçüm eksik kaldı.
+- Taslak başına maliyet v2c'ye göre biraz arttı (0,111 → 0,122 $); farkın büyük kısmı Sorun 1.
+- Tonun samimileşip samimileşmediği bu tablodan okunamaz → v2c ve v2d taslaklarının kör insan değerlendirmesi (`olc/SONUC.md`, 5 taslak).
+
+### Düzeltme: tekrar okuma ve sayfa sınırı (Okan onayladı, 2026-11-30)
+- `agent_steps` kaydı: 5 okumanın beşi de **birebir aynı adres**; model her adımda yalnız ~84 token üretip yeniden `sayfa_oku` istedi. #13'ün araştırması 0,108 $ tuttu; tek okumayla ~0,045 $ olurdu.
+- `sayfa_oku` (`app/agents/researcher.py`) artık o araştırmada okunan adresleri tutuyor: aynı adres (izleme parametresiyle bile) ikinci kez istenirse metni tekrar vermez, "zaten okudun; final JSON'u döndür" hatası döner. Hata olarak kaydedildiği için `agent_steps`'te `ok=0` görünür, tekrarlar sayılabilir.
+- Prompt'taki "en fazla 2 sayfa" kuralı artık kodda da var: `RESEARCH_MAX_PAGES = 2` (`app/config.py`); üçüncü farklı sayfa reddedilir. Prompt değişmedi.
+- Naif yol (`olc/naif.py`) bilerek değişmedi: karşılaştırmanın referansı.
+- Doğrulama: 2 yeni test (tekrar okuma bağlamı büyütmez, sayfa sınırı), 106 test geçiyor, kuru pipeline uçtan uca çalıştı. Gerçek koşudaki etkisi henüz ölçülmedi (günlük tavan doldu).

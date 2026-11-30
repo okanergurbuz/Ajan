@@ -108,13 +108,25 @@ def test_sadece_merdiven_ayni_girdiyle_karsilastirir(monkeypatch, tmp_path):
     assert len(list((klasor / "veri" / "ilk" / "sayfalar").iterdir())) == indirilen
     assert not (klasor / "veri" / "ayar" / "sayfalar").exists()
     md = (klasor / "SONUC.md").read_text(encoding="utf-8")
-    bolum = md.split("<!-- olcum:ayar:baslangic -->")[1]
+    bolum = md.split("<!-- olcum:ayar:baslangic -->")[1].split("<!-- olcum:ayar:bitis -->")[0]
     assert "| Ölçüt | Merdiven · ilk | Merdiven · ayar | Naif · ilk |" in bolum
-    assert "Naif yol yeniden koşturulmadı" in bolum and "### Bu koşunun taslakları" in bolum
-    assert "### Kör değerlendirme" not in bolum
+    assert "Naif yol yeniden koşturulmadı" in bolum
+    # kör insan karşılaştırması: önceki merdivenin 2 taslağı + bu koşunun 2 taslağı, koşu adı yazmadan
+    kor = bolum.split("### Kör değerlendirme")[1]
+    taslaklar = kor[kor.index("#### Taslak A"):]
+    assert kor.count("#### Taslak ") == 4 and "· ilk" not in taslaklar and "· ayar" not in taslaklar
+    anahtar = json.loads((klasor / "veri" / "ayar" / "anahtar.json").read_text(encoding="utf-8"))
+    assert sorted(a["kosu"] for a in anahtar["insan"]) == ["ayar", "ayar", "ilk", "ilk"]
     sonuc = json.loads((klasor / "sonuclar" / "ayar.json").read_text(encoding="utf-8"))
-    assert sonuc["karsilastirma"] == {"onceki": "ilk"} and "naif" not in sonuc["yollar"]
-    assert sonuc["ayarlar"]["max_per_source"] == 2
+    assert sonuc["karsilastirma"]["onceki"] == "ilk" and sonuc["karsilastirma"]["naif"] == "ilk"
+    assert "naif" not in sonuc["yollar"] and sonuc["ayarlar"]["max_per_source"] == 2
     hub = Repo(tmp_path / "data" / "kuru.db")
     assert [r["agent"] for r in reversed(hub.list_runs(2))] == ["olcum-merdiven", "olcum-hakem"]
     hub.close()
+
+    # zincir: önceki ölçümde naif yok → naif sütunu zincirdeki ilk ölçümden gelir
+    assert karsilastir.main(["--kuru", "--klasor", str(klasor), "--etiket", "ucuncu", "--sadece-merdiven",
+                             "--snapshot", str(snap), "--onceki", "ayar", "--degisiklik", "niş genişledi"]) == 0
+    ucuncu = (klasor / "SONUC.md").read_text(encoding="utf-8").split("<!-- olcum:ucuncu:baslangic -->")[1]
+    assert "| Ölçüt | Merdiven · ayar | Merdiven · ucuncu | Naif · ilk |" in ucuncu
+    assert "Değişiklik: niş genişledi." in ucuncu

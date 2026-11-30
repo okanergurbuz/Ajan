@@ -37,6 +37,7 @@ MIN_SCORE = 0.6              # sınıflayıcı puanı bunun altındaysa seçilme
 SELECT_TOP_N = 3             # araştırmaya gönderilecek en fazla haber
 MAX_PER_SOURCE = 2           # seçimde aynı kaynaktan en fazla haber (v2c: 1 → 2; 1 iyi adayları eliyordu)
 RESEARCH_MAX_STEPS = 6       # araştırma ajanının en fazla model adımı
+RESEARCH_MAX_PAGES = 2       # bir araştırmada okunabilecek en fazla farklı sayfa (aynı sayfa ikinci kez metin döndürmez)
 PAGE_MAX_CHARS = 12_000      # bir sayfadan ajana verilen en fazla metin
 
 # --- v2a bekçi (insanın) --------------------------------------------------
@@ -76,6 +77,7 @@ class Settings:
     select_top_n: int = SELECT_TOP_N
     max_per_source: int = MAX_PER_SOURCE
     research_max_steps: int = RESEARCH_MAX_STEPS
+    research_max_pages: int = RESEARCH_MAX_PAGES
     page_max_chars: int = PAGE_MAX_CHARS
     # Bekçi (denetçi)
     checker_model: str | None = None

@@ -2,6 +2,7 @@
 
 Güvenlik sınırları (kodda, modelin elinde değil):
   - sayfa_oku yalnız haberin kendi alan adına izin verir (izin listesi)
+  - aynı sayfa bir araştırmada ikinci kez metin döndürmez; en fazla RESEARCH_MAX_PAGES farklı sayfa okunur
   - sayfa metni modele 'veri' notuyla gider
   - etiketler betikle düzeltilir: haber sitesinden 'birincil' olmaz, okunmamış kaynak sayılmaz,
     alıntı sayfada birebir geçmiyorsa iddia 'dogrulanamadi'ya düşer
@@ -20,7 +21,7 @@ import trafilatura  # noqa: E402
 from app.agents.core import Arac, run_agent
 from app.budget import BudgetGuard
 from app.checks import iddialari_denetle
-from app.config import Settings
+from app.config import RESEARCH_MAX_PAGES, Settings
 from app.db.repo import Repo, iso
 from app.llm import ToolLLMClient
 from app.prompts import load_prompt
@@ -40,14 +41,23 @@ def extract_text(raw: bytes, limit: int) -> str:
     return text[:limit]
 
 
-def make_tools(*, repo: Repo, haber, fetch_page: Callable[[str], bytes], page_max_chars: int) -> list[Arac]:
+def make_tools(*, repo: Repo, haber, fetch_page: Callable[[str], bytes], page_max_chars: int,
+               max_sayfa: int = RESEARCH_MAX_PAGES) -> list[Arac]:
+    """Araçlar tek bir haberin araştırması içindir; okunan sayfalar o araştırma boyunca sayılır."""
     izinli_host = urlsplit(haber["url"]).netloc.lower()
+    okunan: set[str] = set()
 
     def sayfa_oku(url: str) -> dict:
         u = normalize_url(url)
         p = urlsplit(u)
         if p.scheme not in ("http", "https") or p.netloc != izinli_host:
             return {"hata": f"izin yok: yalnız {izinli_host} alan adındaki sayfalar okunabilir"}
+        if u in okunan:  # metni yeniden göndermek bağlamı büyütür, yeni bilgi getirmez
+            return {"hata": "bu sayfayı bu araştırmada zaten okudun; metni önceki araç sonucunda duruyor. "
+                            "Başka sayfa gerekmiyorsa araç çağırmadan final JSON'u döndür."}
+        if len(okunan) >= max_sayfa:
+            return {"hata": f"sayfa sınırı: bir araştırmada en fazla {max_sayfa} sayfa okunabilir. "
+                            "Araç çağırmadan final JSON'u döndür."}
         kayit = repo.get_page(u)
         if kayit is not None:
             metin = kayit["text"]
@@ -56,6 +66,7 @@ def make_tools(*, repo: Repo, haber, fetch_page: Callable[[str], bytes], page_ma
             if not metin.strip():
                 return {"hata": "sayfadan metin çıkarılamadı"}
             repo.save_page(u, haber["id"], metin)
+        okunan.add(u)
         return {"url": u, "metin": metin, "not": VERI_NOTU}
 
     def gecmis_ara(sorgu: str) -> dict:
@@ -98,7 +109,8 @@ def research_news(*, settings: Settings, client: ToolLLMClient, repo: Repo, guar
     """Dönüş: (koşu raporu, [(haber, ArastirmaSonucu)] — yalnız 'deger' olanlar)."""
     run_id = repo.start_run(mode="kuru" if dry else "gercek", agent=AGENT, model=settings.model_name,
                             params={"haberler": [h["id"] for h in haberler],
-                                    "max_adim": settings.research_max_steps, "effort": settings.effort},
+                                    "max_adim": settings.research_max_steps,
+                                    "max_sayfa": settings.research_max_pages, "effort": settings.effort},
                             requested=len(haberler))
     rep = RunReport(run_id=run_id)
     system = load_prompt("researcher")
@@ -112,7 +124,8 @@ def research_news(*, settings: Settings, client: ToolLLMClient, repo: Repo, guar
             log(f"   🔎 haber #{h['id']} · {h['source']} · {h['title'][:70]}")
             sonuc = run_agent(
                 client=client, system=system, messages=[{"role": "user", "content": build_goal(h)}],
-                araclar=make_tools(repo=repo, haber=h, fetch_page=fetch_page, page_max_chars=settings.page_max_chars),
+                araclar=make_tools(repo=repo, haber=h, fetch_page=fetch_page, page_max_chars=settings.page_max_chars,
+                                   max_sayfa=settings.research_max_pages),
                 max_steps=settings.research_max_steps, max_tokens=settings.max_output_tokens,
                 cost_fn=settings.cost, guard=guard, repo=repo, rep=rep, news_id=h["id"], dry=dry,
                 dogrula=dogrula, max_duzeltme=settings.max_schema_retries, log=log)

@@ -193,7 +193,8 @@ def rapor_md(sonuc: dict, kolonlar: list[dict], kor: list[dict] | None, acik_tas
     ]
     if kor:
         govde += ["### Kör değerlendirme", "",
-                  f"Taslakların hangi yoldan geldiği yazılmadı. Her birine 1–5 puan ver; eşleştirme "
+                  f"Taslakların hangi yoldan ya da koşudan geldiği yazılmadı. Her birine 1–5 puan ver "
+                  f"(\"kendi hesabımda en fazla küçük düzeltmeyle paylaşır mıydım?\"); eşleştirme "
                   f"`olc/veri/{sonuc['etiket']}/anahtar.json` dosyasında (git'e girmez).", ""]
         for o in kor:
             govde += [f"#### Taslak {o['harf']}", "", taslak_md(o["taslak"]), ""]
@@ -230,6 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sadece-merdiven", action="store_true",
                    help="Naif yolu yeniden koşturma; merdiveni aynı snapshot'la ölç, --onceki ölçümle karşılaştır")
     p.add_argument("--onceki", help="Karşılaştırılacak önceki ölçümün etiketi (--sadece-merdiven ile)")
+    p.add_argument("--degisiklik", default="", help="Bu koşuda neyin değiştiği (rapora not olarak girer)")
     args = p.parse_args(argv)
     if args.sadece_merdiven and not (args.snapshot and args.onceki):
         p.error("--sadece-merdiven için --snapshot ve --onceki gerekli (aynı girdiyle karşılaştırma)")
@@ -250,12 +252,20 @@ def main(argv: list[str] | None = None) -> int:
     klasor = Path(args.klasor)
     veri = klasor / "veri" / etiket
     olcum = replace(settings, run_budget_usd=settings.daily_budget_usd)  # tavanlar: günlük ve aylık
-    onceki = None
+    onceki = naif_kaynak = naif_etiket = None
     if args.onceki:
         onceki_yol = klasor / "sonuclar" / f"{args.onceki}.json"
         if not onceki_yol.exists():
             p.error(f"önceki ölçüm bulunamadı: {onceki_yol}")
         onceki = json.loads(onceki_yol.read_text(encoding="utf-8"))
+        # Naif sütunu: zincirde (onceki → onun öncekisi …) naif yolun gerçekten koştuğu ilk ölçüm.
+        naif_etiket, naif_kaynak = args.onceki, onceki
+        while naif_kaynak is not None and "naif" not in naif_kaynak["yollar"]:
+            naif_etiket = naif_kaynak.get("karsilastirma", {}).get("onceki")
+            y = klasor / "sonuclar" / f"{naif_etiket}.json"
+            naif_kaynak = json.loads(y.read_text(encoding="utf-8")) if naif_etiket and y.exists() else None
+        if args.sadece_merdiven and naif_kaynak is None:
+            p.error("önceki ölçüm zincirinde naif yol sonucu bulunamadı")
 
     if args.kuru:
         sources, fetch_feed, fetch_page = fixtures.KURU_KAYNAKLAR, fixtures.fetch_feed, fixtures.fetch_page
@@ -300,12 +310,13 @@ def main(argv: list[str] | None = None) -> int:
 
         no, n_taslak, n_bilgi = YolOzeti(), [], None
         if args.sadece_merdiven:
-            print(f"2) Naif yol — yeniden koşturulmadı ({args.onceki} sonucu kullanılacak)")
-            notlar += [f"Naif yol yeniden koşturulmadı; naif sütunu ve önceki merdiven sütunu `{args.onceki}` "
-                       "ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; "
-                       "hakem kararları farklı koşulardan.",
-                       f"Bu koşudaki ayarlar: kaynak başına en fazla {settings.max_per_source} haber; yazar "
-                       "prompt'unda kaynaklı mod için 'dolgu ayrıntı yazma' kuralı. Önceki naif koşu bu kuralı görmedi."]
+            print(f"2) Naif yol — yeniden koşturulmadı ({naif_etiket} sonucu kullanılacak)")
+            notlar += [f"Naif yol yeniden koşturulmadı; naif sütunu `{naif_etiket}`, önceki merdiven sütunu "
+                       f"`{args.onceki}` ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden "
+                       "hakeme sorulmadı; hakem kararları farklı koşulardan. Naif sütunu o günkü prompt'larla "
+                       "üretildi; sonraki prompt değişikliklerini görmedi.",
+                       f"Bu koşudaki ayarlar: kaynak başına en fazla {settings.max_per_source} haber."
+                       + (f" Değişiklik: {args.degisiklik}." if args.degisiklik else "")]
         else:
             print("2) Naif yol")
             t0 = perf_counter()
@@ -345,19 +356,33 @@ def main(argv: list[str] | None = None) -> int:
                          "naif_effort": oa.naif_effort or "varsayılan", "hakem": oa.hakem_model,
                          "hakem_effort": oa.hakem_effort},
             "ayarlar": {"max_per_source": settings.max_per_source, "min_score": settings.min_score,
-                        "select_top_n": settings.select_top_n, "max_audit_rounds": settings.max_audit_rounds},
+                        "select_top_n": settings.select_top_n, "max_audit_rounds": settings.max_audit_rounds,
+                        "research_max_pages": settings.research_max_pages},
             "ozet": {"merdiven": asdict(mo), "hakem": asdict(ho)},
             "yollar": {"merdiven": yol_olcutleri(m_taslak, repo_m, haberler, h_sonuc, "merdiven")},
             "bilgi": {"merdiven": m_bilgi},
             "notlar": notlar,
         }
+        kor_insan, insan_anahtar = None, []
         if args.sadece_merdiven:
-            sonuc["karsilastirma"] = {"onceki": args.onceki}
+            sonuc["karsilastirma"] = {"onceki": args.onceki, "naif": naif_etiket, "degisiklik": args.degisiklik}
             kolonlar = [kolon(f"Merdiven · {args.onceki}", onceki, "merdiven"),
                         kolon(f"Merdiven · {etiket}", sonuc, "merdiven"),
-                        kolon(f"Naif · {args.onceki}", onceki, "naif")]
-            sonuc["modeller"]["naif"] = onceki["modeller"]["naif"]
-            sonuc["modeller"]["naif_effort"] = onceki["modeller"]["naif_effort"]
+                        kolon(f"Naif · {naif_etiket}", naif_kaynak, "naif")]
+            sonuc["modeller"]["naif"] = naif_kaynak["modeller"]["naif"]
+            sonuc["modeller"]["naif_effort"] = naif_kaynak["modeller"]["naif_effort"]
+            # Kör insan karşılaştırması: önceki merdiven koşusunun taslakları + bu koşununkiler, karışık.
+            onceki_db = klasor / "veri" / args.onceki / "merdiven.db"
+            if onceki_db.exists():
+                r_once = Repo(onceki_db)
+                onceki_taslak = [(r_once.news_for_post(p["id"])["id"], PostDraft.model_validate_json(p["payload_json"]))
+                                 for p in r_once.list_posts(limit=20, status="taslak")]
+                r_once.close()
+                kor_insan = kor_sira([{"yol": args.onceki, "haber": haberler[hid], "taslak": t} for hid, t in onceki_taslak]
+                                     + [{"yol": etiket, "haber": haberler[hid], "taslak": t} for hid, t in m_taslak],
+                                     etiket + "-insan")
+                insan_anahtar = [{"harf": o["harf"], "kosu": o["yol"], "haber_id": o["haber"]["id"],
+                                  "kanca": o["taslak"].kanca} for o in kor_insan]
         else:
             sonuc["ozet"]["naif"] = asdict(no)
             sonuc["yollar"]["naif"] = yol_olcutleri(n_taslak, repo_n, haberler, h_sonuc, "naif")
@@ -366,12 +391,16 @@ def main(argv: list[str] | None = None) -> int:
         (klasor / "sonuclar").mkdir(parents=True, exist_ok=True)
         (klasor / "sonuclar" / f"{etiket}.json").write_text(json.dumps(sonuc, ensure_ascii=False, indent=1),
                                                              encoding="utf-8")
+        hakem_anahtar = [{"harf": s.harf, "yol": s.yol, "haber_id": s.haber_id, "kanca": s.kanca, "temiz": s.temiz,
+                          "ozet": s.ozet, "bulgular": s.bulgular} for s in h_sonuc]
         (veri / "anahtar.json").write_text(json.dumps(
-            [{"harf": s.harf, "yol": s.yol, "haber_id": s.haber_id, "kanca": s.kanca, "temiz": s.temiz,
-              "ozet": s.ozet, "bulgular": s.bulgular} for s in h_sonuc], ensure_ascii=False, indent=1), encoding="utf-8")
-        sonuc_md_yaz(klasor / "SONUC.md", etiket,
-                     rapor_md(sonuc, kolonlar, kor=None if args.sadece_merdiven else kor,
-                              acik_taslaklar=m_taslak if args.sadece_merdiven else None))
+            {"hakem": hakem_anahtar, "insan": insan_anahtar} if args.sadece_merdiven else hakem_anahtar,
+            ensure_ascii=False, indent=1), encoding="utf-8")
+        if args.sadece_merdiven:
+            bolum = rapor_md(sonuc, kolonlar, kor=kor_insan, acik_taslaklar=None if kor_insan else m_taslak)
+        else:
+            bolum = rapor_md(sonuc, kolonlar, kor=kor)
+        sonuc_md_yaz(klasor / "SONUC.md", etiket, bolum)
     finally:
         for r in (hub, repo_m, repo_n, repo_h):
             r.close()

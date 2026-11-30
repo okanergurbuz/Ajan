@@ -48,8 +48,8 @@ python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
 pytest                                                         # testler API çağırmaz
 ```
 
-## Mevcut aşama: v2a bekçi + hub (çalışıyor)
-v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm tamam (merdiven ucuz çıkmadı; bkz. `docs/v2-degerlendirme.md`). Sürüyor: v2c merdiven ayarı (kaynak başına 2, yazar dolgu kuralı) + aynı snapshot'la yeniden ölçüm. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme.
+## Mevcut aşama: v2 kalite (çalışıyor)
+v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). Sırada: nicelik kuralı + v2e ölçümü (aynı snapshot), v2 kapanış notu, hub'da arşiv ekranı (istatistik girişi, CSV, yedek), zamanlayıcı → gerçek kullanım. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme.
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
@@ -59,9 +59,9 @@ v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm ta
 - Bütçe: **aylık 10 $**, günlük 1 $, koşu (pipeline) başına 0,50 $.
 - Web araması yok: ajan yalnız haberin kendi alan adındaki sayfaları okur (izin listesi).
 - Arayüz: **Streamlit hub** (2026-11-29). Pipeline hub'dan değil terminalden çalıştırılır.
+- Niş (Okan, 2026-11-30): **teknolojiyi takip eden ve onu gerçekten işine katmak isteyenler; öğrenciler de dahil.** Ton samimi, reklamsız. Prompt'lara v2d'de uygulandı.
 
 ## Açık kararlar
-- Tek cümlelik niş — Okan (2026-11-29): yalnız öğrenciler değil, teknolojiyi takip eden herkes; ton samimi, reklamsız. Cümle ve prompt'lara uygulanması v2c ölçümünden sonra.
 - `ANAYASA.md` metni (proje sahibi yazacak)
 
 ## Başarı ölçütleri

@@ -117,6 +117,43 @@ def test_sayfa_oku_izin_listesi(repo, secilmis):
     assert repo.get_page(h["url"]) is not None
 
 
+def sayacli_fetch(indirilen):
+    def fetch(url):
+        indirilen.append(url)
+        return f"<html><body><p>{url} sayfasının metni. " .encode() + "Uzun bir paragraf. ".encode() * 20 + b"</p></body></html>"
+    return fetch
+
+
+def test_ayni_sayfa_ikinci_kez_metin_dondurmez_ve_sayfa_siniri(repo, secilmis):
+    h = haber(secilmis, "haber")
+    indirilen = []
+    oku = {a.ad: a for a in make_tools(repo=repo, haber=h, fetch_page=sayacli_fetch(indirilen),
+                                       page_max_chars=5000, max_sayfa=2)}["sayfa_oku"].fonk
+    assert "metin" in oku(h["url"])
+    tekrar = oku(h["url"] + "?utm_source=x")          # aynı sayfa, izleme parametresiyle
+    assert "zaten okudun" in tekrar["hata"] and "metin" not in tekrar
+    assert "metin" in oku(h["url"] + "-devami")         # ikinci farklı sayfa serbest
+    assert "sayfa sınırı" in oku(h["url"] + "-ucuncu")["hata"]
+    assert len(indirilen) == 2
+    # yeni araştırma (yeni araç seti) aynı sayfayı yine okuyabilir; önbellekten gelir, indirilmez
+    yeni = {a.ad: a for a in make_tools(repo=repo, haber=h, fetch_page=sayacli_fetch(indirilen),
+                                        page_max_chars=5000)}["sayfa_oku"].fonk
+    assert "metin" in yeni(h["url"]) and len(indirilen) == 2
+
+
+def test_tekrar_okuma_baglami_buyutmez(settings, repo, secilmis):
+    """v2d'de #13: ajan aynı sayfayı 5 kez okudu, her seferinde metin bağlama yeniden eklendi."""
+    h = haber(secilmis, "haber")
+    araclar = make_tools(repo=repo, haber=h, fetch_page=sayacli_fetch([]), page_max_chars=5000)
+    client = Senaryo([("arac", "sayfa_oku", {"url": h["url"]})] * 3 + [("metin", "bitti")])
+    s, rep = ajan(settings, repo, client, araclar, max_steps=6)
+    assert s.durum == "tamam"
+    son_istek = json.dumps(client.istekler[-1], ensure_ascii=False)
+    assert son_istek.count("sayfasının metni") == 1
+    adimlar = [a for a in repo.list_agent_steps(rep.run_id) if a["kind"] == "arac"]
+    assert [a["ok"] for a in adimlar] == [1, 0, 0]
+
+
 def test_haber_sitesinden_birincil_olmaz(repo, secilmis):
     h = haber(secilmis, "haber")
     metin = "Popüler kod asistanı artık GitHub üzerindeki pull request'leri otomatik olarak inceleyebiliyor."
