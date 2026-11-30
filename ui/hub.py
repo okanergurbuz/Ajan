@@ -1,6 +1,7 @@
-"""Content Hub — taslakları incele, onayla, reddet, düzenle.
+"""Content Hub — taslakları incele, onayla, reddet, düzenle; paylaşılanları arşivde takip et.
 
 Paylaşım düğmesi YOK: gönderiyi Instagram'da insan paylaşır, sonra burada işaretler.
+İstatistikleri de insan Instagram'da görüp arşive elle girer; hub Instagram'a bağlanmaz.
 Hub model çağırmaz (0 $). Yalnız localhost'ta açılır (.streamlit/config.toml).
 
 Çalıştırma (proje kökünden):  streamlit run ui/hub.py
@@ -8,7 +9,9 @@ Hub model çağırmaz (0 $). Yalnız localhost'ta açılır (.streamlit/config.t
 from __future__ import annotations
 
 import json
+import sqlite3
 import sys
+from datetime import date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,7 +20,8 @@ if str(ROOT) not in sys.path:
 
 import streamlit as st  # noqa: E402
 
-from app import review  # noqa: E402
+from app import arsiv as arsiv_mod  # noqa: E402
+from app import review, yedek  # noqa: E402
 from app.config import load_settings  # noqa: E402
 from app.db.repo import Repo  # noqa: E402
 from app.schemas import ETIKET_EMOJI, short_error  # noqa: E402
@@ -66,10 +70,17 @@ def yan_bilgi(repo: Repo, row, data: dict) -> None:
         st.markdown(f"⚠ *eksik:* {md(e)}")
     audits = repo.audits_for_post(row["id"])
     if audits:
-        turlar = " → ".join(f"{'sonradan' if a['round'] == 0 else 'tur ' + str(a['round'])}: {a['verdict']}"
-                            for a in audits)
+        def etiket(a) -> str:
+            if a["layer"] == 3:
+                return "son kontrol"
+            return "sonradan" if a["round"] == 0 else f"tur {a['round']}"
+        turlar = " → ".join(f"{etiket(a)}: {a['verdict']}" for a in audits)
         aile = " · ⚠ denetçi aynı aileden" if any(a["same_family"] for a in audits) else ""
         st.caption(f"🛡 Bekçi: {turlar}{aile}")
+    # Makinenin insana bıraktığı uyarılar (ör. son kontrolün çözülemeyen bulgusu, kısmen desteklenen iddia)
+    for n in (row["note"] or "").split("; "):
+        if n.startswith(("⚠", "⛔")):
+            st.warning(md(n[:400]))
     if row["reject_reason"]:
         st.warning(f"Makine reddi: {row['reject_reason'][:300]}")
     gecmis = repo.reviews_for_post(row["id"])
@@ -183,6 +194,134 @@ def taslaklar(repo: Repo, settings) -> None:
         kart(repo, row)
 
 
+# --- Arşiv ------------------------------------------------------------------------
+
+SUTUNLAR = ["hepsi", "ai-araclari", "teknoloji", "motivasyon"]
+ARSIV_AYRINTI_SINIRI = 30
+
+
+def sayi(x: int | None) -> str:
+    return "—" if x is None else f"{x:,}".replace(",", ".")
+
+
+def istatistik_formu(repo: Repo, pid: int) -> None:
+    gecmis = repo.stats_for_post(pid)
+    if gecmis:
+        st.dataframe([{"ölçüm günü": s["measured_on"], "beğeni": s["likes"], "kaydetme": s["saves"],
+                       "erişim": s["reach"], "not": s["note"]} for s in gecmis], hide_index=True, width="stretch")
+    with st.form(key=f"stat_form_{pid}", clear_on_submit=True):
+        st.markdown("**İstatistik ekle** — Instagram'da gönderinin istatistiklerine bakıp gir. "
+                    "Boş bıraktığın sayı kaydedilmez.")
+        c = st.columns(4)
+        gun = c[0].date_input("Ölçüm günü", value=date.today(), max_value=date.today(), format="DD.MM.YYYY",
+                              key=f"stat_gun_{pid}")
+        begeni = c[1].number_input("Beğeni", min_value=0, step=1, value=None, key=f"stat_begeni_{pid}")
+        kaydetme = c[2].number_input("Kaydetme", min_value=0, step=1, value=None, key=f"stat_kaydetme_{pid}")
+        erisim = c[3].number_input("Erişim", min_value=0, step=1, value=None, key=f"stat_erisim_{pid}")
+        not_ = st.text_input("Not (isteğe bağlı)", key=f"stat_not_{pid}")
+        gonder = st.form_submit_button("Kaydet", key=f"stat_kaydet_{pid}")
+    if gonder:
+        try:
+            arsiv_mod.istatistik_ekle(repo, pid, olcum_gunu=gun, begeni=begeni, kaydetme=kaydetme, erisim=erisim,
+                                      not_=not_)
+        except arsiv_mod.IstatistikHatasi as e:
+            st.error(f"Kaydedilmedi: {e}")
+        else:
+            bildir(f"#{pid} için istatistik kaydedildi.")
+            st.rerun()
+
+
+def arsiv_ayrinti(repo: Repo, s: arsiv_mod.ArsivSatiri) -> None:
+    durum = f"paylaşıldı {s.paylasim}" if s.durum == "paylasildi" else f"onaylandı {s.onay or ''}, paylaşılmadı"
+    olcum = (f" · beğeni {sayi(s.begeni)} · kaydetme {sayi(s.kaydetme)} · erişim {sayi(s.erisim)}"
+             if s.olcum_gunu else "")
+    with st.expander(f"#{s.id} · {durum} · {md(s.kanca[:70])}{olcum}"):
+        row = repo.get_post(s.id)
+        data = json.loads(row["payload_json"])
+        bilgi = [f"{s.sutun} · {s.format}"]
+        if s.link:
+            bilgi.append(f"[Instagram'da aç]({s.link})")
+        if s.kaynak_url:
+            bilgi.append(f"kaynak: [{md(s.kaynak)}]({s.kaynak_url})")
+        st.caption(" · ".join(bilgi))
+        sol, sag = st.columns([3, 2], gap="large")
+        with sol:
+            icerik(data)
+        with sag:
+            yan_bilgi(repo, row, data)
+        if s.durum == "paylasildi":
+            istatistik_formu(repo, s.id)
+        else:
+            st.caption("İstatistik girmek için önce Taslaklar → Onaylanan'da “Paylaşıldı” olarak işaretle.")
+
+
+def yedek_bolumu(settings) -> None:
+    st.subheader("Yedek")
+    hedef, ayri = yedek.hedef_klasor(settings)
+    son = yedek.son_yedek(settings.db_path, hedef)
+    if son is None:
+        st.warning("Henüz hiç yedek yok. Veritabanı yalnız bu bilgisayarda; bir yedek al.")
+    elif (gecen := (datetime.now() - son).days) >= settings.backup_warn_days:
+        st.warning(f"Son yedek {gecen} gün önce ({son:%d.%m.%Y %H:%M}). Yeni bir yedek al.")
+    else:
+        st.caption(f"Son yedek: {son:%d.%m.%Y %H:%M}")
+    st.caption(f"Yedek klasörü: `{hedef}`" + ("" if ayri else
+               " — ⚠ veritabanıyla aynı disk; bilgisayar bozulursa korumaz. "
+               "`.env` dosyasında `YEDEK_KLASORU`'nu OneDrive ya da Google Drive klasörüne ayarla."))
+    if st.button("Şimdi yedekle", key="yedekle"):
+        try:
+            yol = yedek.yedekle(settings.db_path, hedef)
+        except (yedek.YedekHatasi, OSError, sqlite3.Error) as e:
+            st.error(f"Yedek alınamadı: {e}")
+        else:
+            bildir(f"Yedek alındı: {yol.name}")
+            st.rerun()
+
+
+def arsiv(repo: Repo, settings) -> None:
+    st.title("Arşiv")
+    st.caption("Onayladığın ve paylaştığın gönderiler. İstatistikleri Instagram'da görüp buraya sen girersin.")
+    o = arsiv_mod.ozet(arsiv_mod.satirlar(repo))
+    m = review.metrikler(repo, settings)
+    c = st.columns(4)
+    c[0].metric("Paylaşılan", o.paylasilan)
+    c[1].metric("Bu ay paylaşılan", o.bu_ay_paylasilan)
+    c[2].metric("Ort. kaydetme", "—" if o.ort_kaydetme is None else f"{o.ort_kaydetme:.1f}",
+                help=f"İstatistik girilen {o.istatistikli} gönderide, her birinin en son ölçümüne göre")
+    c[3].metric("Onay başına maliyet", "—" if m.onay_basina_usd is None else f"{m.onay_basina_usd:.3f} $",
+                help="Tüm zamanların gerçek harcaması / tüm onaylar")
+
+    f = st.columns([3, 2, 2])
+    arama = f[0].text_input("Ara", key="arsiv_ara", placeholder="kanca, açıklama, hashtag…")
+    durum = f[1].selectbox("Durum", list(arsiv_mod.DURUMLAR), key="arsiv_durum")
+    sutun = f[2].selectbox("Sütun", SUTUNLAR, key="arsiv_sutun")
+    rows = arsiv_mod.satirlar(repo, durum, arama, None if sutun == "hepsi" else sutun)
+
+    if not rows:
+        st.info("Bu filtreyle gönderi yok." if (arama or durum != "Hepsi" or sutun != "hepsi") else
+                "Henüz onaylanan ya da paylaşılan gönderi yok. Taslaklar ekranında onayladıkların burada birikir.")
+    else:
+        st.dataframe(
+            [{"#": s.id, "durum": arsiv_mod.DURUM_ADI[s.durum], "paylaşım": s.paylasim or "", "kanca": s.kanca,
+              "sütun": s.sutun, "format": s.format, "instagram": s.link or "", "beğeni": s.begeni,
+              "kaydetme": s.kaydetme, "erişim": s.erisim, "gün": s.kacinci_gun} for s in rows],
+            hide_index=True, width="stretch", key="arsiv_tablo",
+            column_config={"instagram": st.column_config.LinkColumn("instagram", display_text="aç"),
+                           "gün": st.column_config.NumberColumn(
+                               "gün", help="İstatistik paylaşımdan kaç gün sonra ölçüldü")})
+        st.download_button("CSV indir (Excel)", data=arsiv_mod.csv_metni(rows), file_name=f"arsiv-{date.today()}.csv",
+                           mime="text/csv", key="arsiv_csv", on_click="ignore")
+        st.subheader("Ayrıntı ve istatistik girişi")
+        st.caption("Bir gönderiye tıkla: paylaşılan metin, kaynak, bekçi kararı ve istatistik formu açılır.")
+        for s in rows[:ARSIV_AYRINTI_SINIRI]:
+            arsiv_ayrinti(repo, s)
+        if len(rows) > ARSIV_AYRINTI_SINIRI:
+            st.caption(f"İlk {ARSIV_AYRINTI_SINIRI} gönderi gösteriliyor; aramayla ya da filtreyle daralt.")
+
+    st.divider()
+    yedek_bolumu(settings)
+
+
 # --- Haberler ---------------------------------------------------------------------
 
 def haberler(repo: Repo, settings) -> None:
@@ -254,7 +393,7 @@ def main() -> None:
     st.set_page_config(page_title="Content Hub", page_icon="📝", layout="wide")
     st.sidebar.title("📝 Content Hub")
     mod = st.sidebar.radio("Veritabanı", ["Gerçek", "Kuru (deneme)"], key="db")
-    sayfa = st.sidebar.radio("Ekran", ["Taslaklar", "Haberler", "Maliyet ve koşular"], key="sayfa")
+    sayfa = st.sidebar.radio("Ekran", ["Taslaklar", "Arşiv", "Haberler", "Maliyet ve koşular"], key="sayfa")
     st.sidebar.divider()
     st.sidebar.caption("Paylaşım düğmesi yok: gönderiyi Instagram'da sen paylaşırsın, sonra burada işaretlersin. "
                        "Hub model çağırmaz.")
@@ -270,7 +409,8 @@ def main() -> None:
         return
     repo = Repo(settings.db_path)
     try:
-        {"Taslaklar": taslaklar, "Haberler": haberler, "Maliyet ve koşular": maliyet}[sayfa](repo, settings)
+        {"Taslaklar": taslaklar, "Arşiv": arsiv, "Haberler": haberler,
+         "Maliyet ve koşular": maliyet}[sayfa](repo, settings)
     finally:
         repo.close()
 

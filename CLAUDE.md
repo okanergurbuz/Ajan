@@ -16,7 +16,7 @@ Ayrıntılı bağlam: `docs/KONUSMA-VE-PROJE-BAGLAMI.md` (her oturumda okuma; ya
 
 ## Tasarım ilkeleri
 - **Merdiven:** her basamak bir öncekinin çözemediğini alır.
-  0 · betik (RSS, tekrar/son 30 gün eleme — 0 token) → 1 · ucuz model sınıflama → 2 · güçlü model yazım (yalnız seçilen 2–3 haber) → 3 · denetçi (önce betik birebir arama, sonra model) → 4 · insan.
+  0 · betik (RSS, tekrar/son 30 gün eleme — 0 token) → 1 · ucuz model sınıflama → 2 · güçlü model yazım (yalnız seçilen 2–3 haber) → 3 · denetçi (önce betik birebir arama, sonra Haiku bekçi; geçen taslağa bir kez Opus son kontrol) → 4 · insan.
 - **Model sayı hesaplamaz, betik metin yazmaz.**
 - **Workflow içinde ajan:** önce sabit akış, sonra araç, sonra hedef tabanlı ajan.
 - İlk sürümde framework yok (LangGraph vb. yok); ajan döngüsü elle, Anthropic SDK tool use ile.
@@ -25,13 +25,13 @@ Ayrıntılı bağlam: `docs/KONUSMA-VE-PROJE-BAGLAMI.md` (her oturumda okuma; ya
 - Bilinmeyen bilgi uydurulmaz, `[köşeli parantez]` ile bırakılır.
 - Her komutun **`--kuru`** modu olur: model çağırmadan akışı gösterir (para harcamadan hata ayıklama).
 - Model adları koda gömülmez; ortam değişkeninden okunur (`MODEL_NAME` vb.).
-- Bekçi (denetçi) red verirse en fazla 2 düzeltme turu; denetlenemeyen iş "atlandı"dır, kabul değildir.
+- Bekçi (denetçi) red verirse en fazla 2 düzeltme turu; önce **nokta düzeltme** (model yalnız eski → yeni verir, betik yerleştirir), uygulanamazsa baştan yazım. Denetlenemeyen iş "atlandı"dır, kabul değildir. Son kontrolün çözülemeyen bulgusu taslağı reddetmez, hub'da uyarı olarak insana gider.
 
 ## Yapı
 Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsanın dosyaları: `kaynaklar.toml`, `app/prompts/*.md`, `app/config.py` tavanları, `ANAYASA.md`.
-- `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, kararı betik verir; red → en fazla 2 düzeltme turu; `audits` tablosu)
+- `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, katman 3 Opus son kontrol; kararı betik verir; `audits` tablosu) ve `duzelt.py` (nokta düzeltme). Koşu başına en fazla 2 taslak (`WRITE_TOP_N`)
 - `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
-- `ui/hub.py` — Streamlit hub (yalnız localhost, model çağırmaz, paylaşım düğmesi YOK); iş mantığı `app/review.py` (onay/ret/düzenleme/paylaşıldı + metrikler, `reviews` tablosu)
+- `ui/hub.py` — Streamlit hub (yalnız localhost, model çağırmaz, paylaşım düğmesi YOK); iş mantığı `app/review.py` (onay/ret/düzenleme/paylaşıldı + metrikler, `reviews` tablosu); Arşiv ekranı `app/arsiv.py` (paylaşılanlar, elle girilen istatistik `post_stats`, CSV) ve `app/yedek.py` (SQLite yedeği, eski yedek silinmez)
 - `olc/` — v2b ölçümü: `naif.py` (tek ajan), `hakem.py` (kör Opus + betik alıntı ölçütü), `karsilastir.py`; `olc/veri/` git'e girmez (telifli kaynak metin)
 - `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — terminalden inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
 
@@ -42,6 +42,7 @@ python -m app.pipeline [--kuru] [--secim N] [--sadece-topla]   # v1 akışı
 python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız taslak
 python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
 streamlit run ui/hub.py                                        # hub: http://localhost:8501
+python -m app.yedek [--kuru] [--hedef KLASÖR]                  # veritabanı yedeği (.env: YEDEK_KLASORU)
 python -m olc.karsilastir [--kuru] [--snapshot S --etiket E]   # v2b: naif yol vs merdiven → olc/SONUC.md
   [--sadece-merdiven --onceki E0]                              # aynı girdiyle yalnız merdiveni yeniden ölç
 python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
@@ -49,7 +50,7 @@ pytest                                                         # testler API ça
 ```
 
 ## Mevcut aşama: v2 kalite (çalışıyor)
-v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). Sırada: nicelik kuralı + v2e ölçümü (aynı snapshot), v2 kapanış notu, hub'da arşiv ekranı (istatistik girişi, CSV, yedek), zamanlayıcı → gerçek kullanım. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme.
+v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). v2e (nicelik kuralı) ölçüldü; hub'da Arşiv ekranı tamam. v2f (nokta düzeltme + Opus son kontrol + koşu başına 2 taslak) yazıldı, ölçümü bekliyor. Sırada: v2f ölçümü, v2 kapanış notu, zamanlayıcı (haftada 3–4 gönderi) → gerçek kullanım. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme.
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.

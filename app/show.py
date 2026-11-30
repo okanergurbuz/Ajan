@@ -52,8 +52,9 @@ def render(row, audits=()) -> str:
     if row["note"]:
         out.append(f"   NOT: {row['note']}")
     if audits:
-        turlar = " → ".join(f"{'sonradan' if a['round'] == 0 else 'tur ' + str(a['round'])}: {a['verdict']}"
-                            for a in audits)
+        etiket = lambda a: ("son kontrol" if a["layer"] == 3 else  # noqa: E731
+                            "sonradan" if a["round"] == 0 else f"tur {a['round']}")
+        turlar = " → ".join(f"{etiket(a)}: {a['verdict']}" for a in audits)
         aile = " · ⚠ aynı aile" if any(a["same_family"] for a in audits) else ""
         out.append(f"   BEKÇİ: {turlar} · {sum(a['cost_usd'] for a in audits):.4f} ${aile}")
     return "\n".join(out)

@@ -309,6 +309,40 @@ class Repo:
         ).fetchall()
         return [r["hook"] for r in rows]
 
+    # --- arşiv ve gönderi istatistikleri ------------------------------------
+    def add_post_stat(self, *, post_id: int, measured_on: str, likes: int | None, saves: int | None,
+                      reach: int | None, note: str | None = None) -> int:
+        with self.conn:
+            cur = self.conn.execute(
+                "INSERT INTO post_stats (post_id, created_at, measured_on, likes, saves, reach, note) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)", (post_id, now_iso(), measured_on, likes, saves, reach, note))
+        return int(cur.lastrowid)
+
+    def stats_for_post(self, post_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT * FROM post_stats WHERE post_id = ? ORDER BY measured_on, id", (post_id,)).fetchall()
+
+    def archive_rows(self, statuses: tuple[str, ...]) -> list[sqlite3.Row]:
+        """Onaylanan/paylaşılan gönderiler; onay ve paylaşım zamanı, link, en son istatistik ve kaynak haberle."""
+        if not statuses:
+            return []
+        yer = ", ".join("?" for _ in statuses)
+        son_review = ("(SELECT {alan} FROM reviews WHERE post_id = p.id AND action = '{islem}' "
+                      "ORDER BY id DESC LIMIT 1)")
+        return self.conn.execute(
+            f"SELECT p.id, p.status, p.pillar, p.format, p.hook, p.created_at, p.payload_json, "
+            f"{son_review.format(alan='created_at', islem='onay')} AS approved_at, "
+            f"{son_review.format(alan='created_at', islem='paylasildi')} AS shared_at, "
+            f"{son_review.format(alan='link', islem='paylasildi')} AS link, "
+            f"s.measured_on, s.likes, s.saves, s.reach, n.source AS news_source, n.url AS news_url "
+            f"FROM posts p "
+            f"LEFT JOIN post_stats s ON s.id = (SELECT id FROM post_stats WHERE post_id = p.id "
+            f"                                  ORDER BY measured_on DESC, id DESC LIMIT 1) "
+            f"LEFT JOIN news n ON n.id = (SELECT id FROM news WHERE post_id = p.id ORDER BY id LIMIT 1) "
+            f"WHERE p.status IN ({yer}) "
+            f"ORDER BY COALESCE(shared_at, approved_at, p.created_at) DESC, p.id DESC",
+            statuses).fetchall()
+
     def list_posts(self, limit: int = 10, status: str | None = None) -> list[sqlite3.Row]:
         if status:
             return self.conn.execute(

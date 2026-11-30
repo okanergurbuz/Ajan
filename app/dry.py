@@ -63,6 +63,13 @@ class DryClient:
 
     def complete(self, *, system: str, messages: list[dict], max_tokens: int) -> LLMResult:
         ilk = messages[0]["content"]
+        prompt_text = system + "".join(m["content"] for m in messages)
+        metinler = _blok(ilk, "taslak_metinleri")
+        if metinler:  # nokta düzeltme isteği: kancaya işaret koyan tek bir düzeltme döndür
+            kanca = re.match(r"\[kanca\] (.*)", metinler).group(1)
+            text = json.dumps({"duzeltmeler": [{"yer": "kanca", "eski": kanca, "yeni": kanca + " (düzeltildi)"}],
+                               "cikarilacak_iddialar": []}, ensure_ascii=False)
+            return LLMResult(text, estimate_tokens(prompt_text), estimate_tokens(text), "end_turn")
         fmt = _alan(ilk, "Format") or "carousel"
         sutun = _alan(ilk, "Sütun") or "ai-araclari"
         taslak = sample_draft(fmt, sutun)
@@ -70,7 +77,6 @@ class DryClient:
         if arastirma:  # kaynaklı mod: araştırmanın iddialarını aynen taşı (alıntı denetimi çalışsın)
             taslak["iddialar"] = json.loads(arastirma)["iddialar"]
         text = json.dumps(taslak, ensure_ascii=False)
-        prompt_text = system + "".join(m["content"] for m in messages)
         return LLMResult(text, estimate_tokens(prompt_text), estimate_tokens(text), "end_turn")
 
 

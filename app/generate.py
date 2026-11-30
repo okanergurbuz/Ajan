@@ -17,12 +17,13 @@ from datetime import datetime, timedelta, timezone
 from typing import Callable
 
 from app.audit import AGENT as AGENT_BEKCI
-from app.audit import denetle, kaydet, kaynaklar_for
+from app.audit import Denetim, denetle, kaydet, kaynaklar_for, taslak_metinleri
 from app.budget import BudgetGuard
 from app.checks import iddialari_denetle
 from app.config import Settings, load_settings
 from app.db.repo import Repo, iso
 from app.dry import DryClient
+from app.duzelt import nokta_duzelt
 from app.llm import AnthropicClient, LLMClient, estimate_tokens
 from app.prompts import load_prompt
 from app.runlog import RunReport, charge, new_guard
@@ -207,27 +208,97 @@ def build_fix_message(temel: str, draft: PostDraft, sorunlar: list[str]) -> str:
             "Yalnız JSON döndür.")
 
 
+SIMGE = {"kabul": "✅", "red": "❌", "atlandi": "⚠"}
+
+
+def _kalan_bulgular(s: Denetim, once: PostDraft, sonra: PostDraft) -> list[str]:
+    """Son kontrolün bulgularından düzeltilmiş taslakta hâlâ duranlar (betik: birebir arama)."""
+    if s.sonuc is None:
+        return list(s.sorunlar)
+    metin = "\n".join(m for _, m in taslak_metinleri(sonra))
+    kalan = [f"{f.yer}: “{f.ifade}”" for f in s.sonuc.desteksiz_ifadeler if f.ifade.strip() and f.ifade.strip() in metin]
+    sonraki = {i.metin for i in sonra.iddialar}
+    kalan += [f"iddia {x.no}: “{once.iddialar[x.no - 1].metin}”" for x in s.sonuc.iddialar
+              if x.karar == "desteklenmiyor" and once.iddialar[x.no - 1].metin in sonraki]
+    return kalan
+
+
+def son_kontrol(*, draft: PostDraft, haber, arastirma: ArastirmaSonucu, kaynaklar, hostlar, writer_client: LLMClient,
+                system: str, final_client: LLMClient | None, checker_client: LLMClient | None, settings: Settings,
+                guard: BudgetGuard, repo: Repo, rep: RunReport, b_rep: RunReport, dry: bool, sira: int, tur: int,
+                log: Callable[[str], None]) -> tuple[PostDraft, list[str], list[int], str | None]:
+    """Bekçinin kabul ettiği taslağı bir kez daha güçlü modele sorar (katman 3).
+
+    Bulgu varsa yazar bir nokta düzeltme yapar, bekçi yeniden denetler. Çözülemeyen bulgu taslağı
+    reddetmez: '⚠ son kontrol' notu olarak insana gider (hub'da görünür), kararı insan verir.
+    Dönüş: (taslak, notlar, audit id'leri, tavan nedeni)."""
+    ortak = dict(kaynaklar=kaynaklar, izinli_hostlar=hostlar, settings=settings, guard=guard, repo=repo,
+                 rep=b_rep, dry=dry, sira=sira, log=log)
+    s = denetle(draft=draft, client=final_client, cost_fn=settings.final_checker_cost, katman=3, **ortak)
+    ids = [kaydet(repo, s, settings=settings, run_id=b_rep.run_id, news_id=haber["id"], post_id=None,
+                  round=tur + 1, son_kontrol=True)]
+    log(f"      🔎 son kontrol: {SIMGE[s.karar]} {s.karar} ({s.cost:.4f} $)")
+    for x in s.sorunlar:
+        log(f"         • {x[:160]}")
+    if s.karar == "atlandi":
+        return draft, [f"⚠ son kontrol yapılmadı: {'; '.join(s.sorunlar)}"], ids, s.stop
+    draft = draft.model_copy(update={"iddialar": s.iddialar})
+    if s.karar == "kabul":
+        return draft, s.notlar + ["son kontrol: kabul"], ids, None
+
+    uyari = lambda neden, bulgular: [f"⚠ son kontrol bulgusu ({neden}): {b}" for b in bulgular]  # noqa: E731
+    yeni, neden, stop = nokta_duzelt(client=writer_client, system=system, haber=haber, arastirma=arastirma,
+                                     draft=draft, sorunlar=s.sorunlar, settings=settings, guard=guard, repo=repo,
+                                     rep=rep, dry=dry, draft_index=sira, log=log)
+    if yeni is None:
+        return draft, s.notlar + uyari(stop or f"düzeltilemedi: {neden}", s.sorunlar), ids, stop
+    duzeltilmis, _ = iddialari_denetle(yeni.iddialar, repo)
+    yeni = yeni.model_copy(update={"iddialar": duzeltilmis})
+    b = denetle(draft=yeni, client=checker_client, **ortak)
+    ids.append(kaydet(repo, b, settings=settings, run_id=b_rep.run_id, news_id=haber["id"], post_id=None,
+                      round=tur + 2))
+    log(f"      ✎ son kontrol bulguları nokta düzeltmeyle düzeltildi · bekçi: {SIMGE[b.karar]} {b.karar}")
+    if b.karar != "kabul":  # düzeltme yeni sorun getirdi ya da denetlenemedi: bekçinin onayladığı hâl kalır
+        return draft, s.notlar + uyari(f"düzeltmeden sonra bekçi '{b.karar}' verdi", s.sorunlar), ids, b.stop
+    yeni = yeni.model_copy(update={"iddialar": b.iddialar})
+    kalan = _kalan_bulgular(s, draft, yeni)
+    notlar = s.notlar + b.notlar + (uyari("düzeltmeden sonra hâlâ duruyor", kalan) if kalan
+                                    else ["son kontrol: bulgular nokta düzeltmeyle giderildi"])
+    return yeni, notlar, ids, b.stop
+
+
 def write_from_research(*, settings: Settings, client: LLMClient, repo: Repo, guard: BudgetGuard,
                         items: list[tuple], dry: bool, checker_client: LLMClient | None = None,
+                        final_checker_client: LLMClient | None = None,
                         log: Callable[[str], None] = print) -> tuple[RunReport, RunReport]:
-    """Araştırmanın 'değer' dediği her haber için taslak yazar; alıntı denetimi (betik) ve bekçi
-    (betik + model) uygular. Bekçi red verirse yazar en fazla settings.max_audit_rounds kez düzeltir.
+    """Araştırmanın 'değer' dediği haberlerden en fazla settings.write_top_n tanesi için taslak yazar;
+    alıntı denetimi (betik) ve bekçi (betik + model) uygular. Bekçi red verirse önce nokta düzeltme
+    (yalnız işaretli parçalar), o uygulanamazsa baştan yazım; en fazla settings.max_audit_rounds tur.
+    Bekçinin kabul ettiği taslak bir kez son kontrolden geçer (final_checker_client).
 
     items: [(haber satırı, ArastirmaSonucu), ...]
     Dönüş: (yazar koşu raporu, bekçi koşu raporu)
     """
+    if len(items) > settings.write_top_n:
+        for haber, _ in items[settings.write_top_n:]:
+            repo.update_news(haber["id"], status="elendi",
+                             drop_reason=f"yazılmadı: koşu başına en fazla {settings.write_top_n} taslak")
+            log(f"   ➖ haber #{haber['id']} yazılmadı (koşu başına en fazla {settings.write_top_n} taslak)")
+        items = items[:settings.write_top_n]
     system = load_prompt("writer")
     formats = [KAYNAKLI_FORMAT_SIRASI[i % len(KAYNAKLI_FORMAT_SIRASI)] for i in range(len(items))]
     mode = "kuru" if dry else "gercek"
     run_id = repo.start_run(mode=mode, agent=AGENT_KAYNAKLI, model=settings.model_name,
                             params={"haberler": [h["id"] for h, _ in items], "formatlar": formats,
-                                    "effort": settings.effort},
+                                    "effort": settings.effort, "max_taslak": settings.write_top_n,
+                                    "nokta_duzeltme": True},
                             requested=len(items))
     rep = RunReport(run_id=run_id)
     b_rep = RunReport(run_id=repo.start_run(
         mode=mode, agent=AGENT_BEKCI, model=settings.checker_model,
         params={"ayni_aile": settings.checker_same_family, "max_tur": settings.max_audit_rounds,
-                "effort": settings.checker_effort},
+                "effort": settings.checker_effort, "son_kontrol": settings.final_checker_model,
+                "son_kontrol_effort": settings.final_checker_effort},
         requested=len(items)))
     onceki = repo.recent_hooks(iso(datetime.now(timezone.utc) - timedelta(days=30)), limit=20)
     try:
@@ -236,17 +307,22 @@ def write_from_research(*, settings: Settings, client: LLMClient, repo: Repo, gu
             temel = build_sourced_message(haber, arastirma, fmt, onceki)
             kaynaklar, hostlar = kaynaklar_for(repo, haber)
             user, audit_ids, notlar = temel, [], [f"haber #{haber['id']} · {haber['url']}"]
-            durum = draft = None  # durum: 'taslak' | 'bekci_red' | 'sema' | 'tavan'
+            durum = draft = d = None  # durum: 'taslak' | 'bekci_red' | 'sema' | 'tavan'
+            hazir: PostDraft | None = None  # nokta düzeltmeyle gelen taslak: yeniden üretilmez
+            tur = 0
             for tur in range(1, settings.max_audit_rounds + 2):
-                draft, raw, err, stop = _generate_one(
-                    client=client, system=system, user=user, fmt=fmt, sutun=sutun, settings=settings,
-                    guard=guard, repo=repo, rep=rep, dry=dry, draft_index=i, log=log)
-                if stop:
-                    durum, rep.stop_reason = "tavan", stop
-                    break
-                if draft is None:
-                    durum = "sema"
-                    break
+                if hazir is None:
+                    draft, raw, err, stop = _generate_one(
+                        client=client, system=system, user=user, fmt=fmt, sutun=sutun, settings=settings,
+                        guard=guard, repo=repo, rep=rep, dry=dry, draft_index=i, log=log)
+                    if stop:
+                        durum, rep.stop_reason = "tavan", stop
+                        break
+                    if draft is None:
+                        durum = "sema"
+                        break
+                else:
+                    draft, hazir = hazir, None
                 # 1) Alıntı denetimi (betik): bulunamayan alıntının etiketi düşer.
                 duzeltilmis, alinti_notlari = iddialari_denetle(draft.iddialar, repo)
                 draft = draft.model_copy(update={"iddialar": duzeltilmis})
@@ -256,12 +332,23 @@ def write_from_research(*, settings: Settings, client: LLMClient, repo: Repo, gu
                 audit_ids.append(kaydet(repo, d, settings=settings, run_id=b_rep.run_id,
                                         news_id=haber["id"], post_id=None, round=tur))
                 draft = draft.model_copy(update={"iddialar": d.iddialar})
-                simge = {"kabul": "✅", "red": "❌", "atlandi": "⚠"}[d.karar]
-                log(f"      🛡 tur {tur}: {simge} {d.karar} (katman {d.katman}, {d.cost:.4f} $)")
+                log(f"      🛡 tur {tur}: {SIMGE[d.karar]} {d.karar} (katman {d.katman}, {d.cost:.4f} $)")
                 for s in d.sorunlar:
                     log(f"         • {s[:160]}")
                 if d.karar == "red" and tur <= settings.max_audit_rounds:
-                    user = build_fix_message(temel, draft, d.sorunlar)
+                    # Önce nokta düzeltme (yalnız işaretli parçalar); uygulanamazsa baştan yazım.
+                    hazir, neden, stop = nokta_duzelt(
+                        client=client, system=system, haber=haber, arastirma=arastirma, draft=draft,
+                        sorunlar=d.sorunlar, settings=settings, guard=guard, repo=repo, rep=rep, dry=dry,
+                        draft_index=i, log=log)
+                    if stop:
+                        durum, rep.stop_reason, draft = "tavan", stop, None
+                        break
+                    if hazir is not None:
+                        log("      ✎ nokta düzeltme uygulandı")
+                    else:
+                        log("      ↻ nokta düzeltme uygulanamadı; taslak baştan yazılıyor")
+                        user = build_fix_message(temel, draft, d.sorunlar)
                     continue
                 notlar += alinti_notlari + d.notlar
                 if d.karar == "atlandi":
@@ -273,6 +360,18 @@ def write_from_research(*, settings: Settings, client: LLMClient, repo: Repo, gu
                 if d.karar == "red":
                     notlar += [f"❌ {s}" for s in d.sorunlar]
                 break
+
+            # 3) Son kontrol: yalnız bekçinin kabul ettiği taslağa, bir kez (katman 3).
+            if durum == "taslak" and d is not None and d.karar == "kabul" and not rep.stop_reason:
+                draft, son_notlar, son_ids, stop = son_kontrol(
+                    draft=draft, haber=haber, arastirma=arastirma, kaynaklar=kaynaklar, hostlar=hostlar,
+                    writer_client=client, system=system, final_client=final_checker_client,
+                    checker_client=checker_client, settings=settings, guard=guard, repo=repo, rep=rep,
+                    b_rep=b_rep, dry=dry, sira=i, tur=tur, log=log)
+                notlar += son_notlar
+                audit_ids += son_ids
+                if stop:
+                    rep.stop_reason = stop
 
             if durum == "tavan" and draft is None:
                 rep.status = "tavan"

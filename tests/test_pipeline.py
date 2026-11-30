@@ -9,7 +9,8 @@ def calistir(settings, repo, **kw):
     args = dict(settings=settings, repo=repo, sources=fixtures.KURU_KAYNAKLAR, fetch_feed=fixtures.fetch_feed,
                 fetch_page=fixtures.fetch_page, classifier_client=DryClassifierClient(),
                 agent_client=DryResearchClient(), writer_client=DryClient(),
-                checker_client=DryCheckerClient(), dry=True, secim=3, log=lambda _: None)
+                checker_client=DryCheckerClient(), final_checker_client=DryCheckerClient(), dry=True, secim=3,
+                log=lambda _: None)
     args.update(kw)
     return run_pipeline(**args)
 

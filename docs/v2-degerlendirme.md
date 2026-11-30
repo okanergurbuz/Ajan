@@ -141,3 +141,48 @@ Aşama maliyeti v2d: sınıflayıcı 0,004 · araştırma **0,188** (10 çağrı
 - Prompt'taki "en fazla 2 sayfa" kuralı artık kodda da var: `RESEARCH_MAX_PAGES = 2` (`app/config.py`); üçüncü farklı sayfa reddedilir. Prompt değişmedi.
 - Naif yol (`olc/naif.py`) bilerek değişmedi: karşılaştırmanın referansı.
 - Doğrulama: 2 yeni test (tekrar okuma bağlamı büyütmez, sayfa sınırı), 106 test geçiyor, kuru pipeline uçtan uca çalıştı. Gerçek koşudaki etkisi henüz ölçülmedi (günlük tavan doldu).
+
+### Kör insan değerlendirmesi: v2c ve v2d (Okan, 2026-11-30)
+| Taslak | Koşu | Haber | Format | Puan |
+| --- | --- | --- | --- | --- |
+| A | v2d | #13 Android widget | reel | 4 |
+| B | v2c | #28 WebBrain | carousel | 4 |
+| C | v2d | #14 Yapay Zeka Gündemi (3 başlıklı derleme) | carousel | 3–4 |
+| D | v2c | #14 Install as app | reel | 4 |
+| E | v2d | #28 WebBrain | carousel | 4 |
+
+- Ortalama: v2c 4,0 · v2d ≈ 3,8. Beş taslakla bu fark anlamlı değil: niş ve ton değişikliği puanı ne yükseltti ne düşürdü.
+- Kitle genişlemesi metne yansıdı: aynı WebBrain haberi v2c'de "Ödev araştırmasında…" (#öğrenci #ödev) diye, v2d'de "40 sayfalık PDF'i…" diye açılıyor; ikisi de 4.
+- En düşük puan derleme taslakta (C). `writer.md` "her gönderi tek bir fikir anlatır" diyor; 3 başlıklı bülten bu kuralı esnetiyor.
+- Hiçbir taslak 5 almadı; merdiven taslakları üç ölçümdür 4'te. 5 için neyin eksik olduğu henüz bilinmiyor.
+- Okan'ın sorusu: reel'lerdeki "ses" satırları nasıl seslendirilecek? Sistem yalnız metin (ekran yazısı + seslendirme metni) üretiyor; görüntü, ses ve montaj insanın işi. Karar gerçek kullanımdan önce verilecek.
+
+## v2e — tekrar okuma engeli + nicelik/kesinlik kuralı (2026-12-01)
+Aynı 36 haberlik snapshot ve sayfa önbelleği, `--sadece-merdiven --onceki 2026-11-30-merdiven-v2d`. Merdiven 0,448 $ + hakem 0,214 $ = 0,662 $.
+
+| Aşama | v2d | v2e |
+| --- | --- | --- |
+| Araştırma | 10 çağrı · 0,188 $ | 6 çağrı · 0,110 $ |
+| …#13 (widget) | 6 adım · 0,108 $ | 2 adım · 0,032 $ |
+| Yazar | 5 çağrı · 0,167 $ | 9 çağrı · 0,315 $ |
+| Bekçi | 5 çağrı · 0,009 $ | 8 çağrı · 0,017 $ |
+| Taslak başına | 0,122 $ | 0,149 $ |
+| Hakem: temiz taslak | 1/2 | 2/3 |
+
+### Okuma
+- **Tekrar okuma engeli işe yaradı:** her araştırma tek sayfa okuması + tek geçmiş araması; araştırma maliyeti %42 düştü, #13'te 0,108 → 0,032 $.
+- **Nicelik kuralı bekçiyi keskinleştirdi:** bekçi bu kez "seem to fit → uyuyor", "yalnızca Pixel", "kapsamlı doğrulanmadı → hiç doğrulanmadı", "WebBrain'e ücret yok → hiç ücret yok" kaymalarını yakaladı. Bulguların çoğu yerinde.
+- **Bedeli düzeltme turları:** bekçi 3 taslağın üçünü de en az bir kez reddetti (v2d: biri). Yazar çağrısı 5 → 9, yazar maliyeti neredeyse iki katı. Her düzeltme turu araştırma + taslak + bulguların tamamını Sonnet'e yeniden gönderiyor; maliyetin büyük kısmı burada. Ayrıca 1 yazar çıktısı bozuk JSON'du (tekrarla düzeldi), sınıflayıcının bir grubu `max_tokens`'a takılıp tekrarlandı.
+- **Hata tamamen bitmedi:** hakem #13'te ekran yazısında "çoğu widget" buldu (seslendirmede doğru "birçok" yazıyor) ve kancadaki "istediğin widget"ı fazla geniş saydı. Bekçi ekran yazısındaki kaymayı kaçırdı.
+- **Naif yolla:** taslak başına 0,149 $'a karşı 0,065 $ (2,3×). Hakemde benzer: merdiven 2/3 temiz, 2 desteksiz ifade, 1 kısmen; naif 2/3 temiz, 3 desteksiz ifade, 2 kısmen. Merdiven bu veride ucuz değil ve doğrulukta açık fark yok; farkı tavanlar, kayıt, kaynak zorunluluğu ve haber seçimi.
+- **Gerçek kullanım için uyarı:** günde bir koşu ~0,45 $ tutarsa ay ~13,5 $ eder; aylık 10 $ tavanı ayın 22. gününde durdurur. Gerçek kullanımdan önce düzeltme turlarının maliyeti düşürülmeli ya da koşu sıklığı/taslak sayısı azaltılmalı.
+
+## v2f — nokta düzeltme + Opus son kontrol + koşu başına 2 taslak (yazıldı 2026-12-01, ölçüm bekliyor)
+Okan'ın önceliği (2026-12-01): haftada 3–4 gönderi, **doğruluk en önemlisi**, olabildiğince ucuz. Bu hacimde bütçe darboğaz değil; para doğruluğa harcanabilir.
+
+- **Nokta düzeltme** (`app/duzelt.py`): bekçi red verince yazar taslağı baştan yazmaz; yalnız `{yer, eski, yeni}` listesi döndürür, betik eski parçayı taslakta birebir ve tek yerde bulursa yerleştirir. Bulamazsa hiçbir düzeltme yarım uygulanmaz; bir kez daha denenir, olmazsa eski yol (baştan yazım). Amaç: daha az çıktı token'ı ve düzeltilirken araya yeni hata girmemesi (v2e'de iki taslak ikinci turda yeni bir bulgudan red almıştı).
+- **Bekçi bulgusunda kesin yer:** `sahne 5 ekranda` / `sahne 5 seslendirme`, `slayt 3 başlık` / `slayt 3 metin` (v2e'de kaçan "çoğu widget" ekran yazısındaydı).
+- **Son kontrol (katman 3):** bekçiden geçen son taslak aynı denetçi prompt'uyla bir kez `claude-opus-5-5`'e sorulur. Bulgu varsa bir nokta düzeltme + bekçi yeniden denetler; betik bulgunun metinde kalıp kalmadığını birebir arar. Çözülemeyen bulgu taslağı reddetmez: `⚠ son kontrol bulgusu` notu hub'da sarı uyarı olarak görünür, kararı insan verir. Son kontrol yapılamazsa "atlandı" notu düşer (kabul değildir).
+- **Koşu başına en fazla 2 taslak** (`WRITE_TOP_N`): 3 haber araştırılır, değer bulunanlardan ilk 2'si yazılır; kalan "yazılmadı" notuyla elenir.
+- **Ölçüm notu:** son kontrol ve hakem aynı model (Opus); hakem artık merdiven için bağımsız değil. Bundan sonra doğruluğun asıl ölçüsü kör insan değerlendirmesi ve hub'daki onay/ret verisi.
+- Doğrulama: 134 test (nokta düzeltme yerleştirme kuralları, yeniden deneme, baştan yazıma düşme, son kontrolün giderilen/çözülemeyen bulgusu, hub uyarısı, taslak sınırı), kuru pipeline uçtan uca. Gerçek ölçüm (≈0,55 $) günlük tavan nedeniyle 2026-12-02'ye kaldı (bugün 0,662 $ harcandı).

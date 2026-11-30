@@ -2,6 +2,7 @@
 
 Katman 1 · betik (0 token): gizli bilgi, e-posta, telefon, kaynak dışı adres, boş alan → doğrudan red.
 Katman 2 · model: her iddia destekleniyor/kısmen/desteklenmiyor + gövdede kaynakta olmayan ifadeler.
+Katman 3 · son kontrol (v2f): bekçiden geçen son taslak aynı prompt'la bir kez daha güçlü bir modele sorulur.
 Karar · betik: model yalnız bulguları raporlar; kabul/red kuralı burada (karar_ver).
   - 'kısmen' → iddianın etiketi ⛔'ya düşer, not düşülür (tek başına red değil)
   - 'desteklenmiyor' ya da kaynakta olmayan gövde ifadesi → red
@@ -61,9 +62,9 @@ def taslak_metinleri(d: PostDraft) -> list[tuple[str, str]]:
     """Taslağın okuyucuya görünen tüm metinleri, yerleriyle."""
     out = [("kanca", d.kanca)]
     for s in d.slaytlar:
-        out += [(f"slayt {s.no}", s.baslik), (f"slayt {s.no}", s.metin)]
+        out += [(f"slayt {s.no} başlık", s.baslik), (f"slayt {s.no} metin", s.metin)]
     for n, s in enumerate(d.sahneler, 1):
-        out += [(f"sahne {n}", s.ekranda), (f"sahne {n}", s.seslendirme)]
+        out += [(f"sahne {n} ekranda", s.ekranda), (f"sahne {n} seslendirme", s.seslendirme)]
     if d.gorsel_metni:
         out.append(("görsel metni", d.gorsel_metni))
     out.append(("açıklama", d.aciklama))
@@ -117,18 +118,20 @@ def _parse(text: str, n_iddia: int) -> DenetimSonucu:
 
 def model_denetimi(*, client: LLMClient, settings: Settings, user: str, n_iddia: int,
                    guard: BudgetGuard, repo: Repo, rep: RunReport, dry: bool, sira: int,
-                   log: Callable[[str], None]) -> tuple[DenetimSonucu | None, str | None, str | None, float]:
-    """Dönüş: (sonuç, hata, tavan nedeni, maliyet)."""
+                   log: Callable[[str], None], cost_fn: Callable[[float, float], float] | None = None
+                   ) -> tuple[DenetimSonucu | None, str | None, str | None, float]:
+    """Dönüş: (sonuç, hata, tavan nedeni, maliyet). cost_fn: denetçi modelinin fiyatı (varsayılan bekçi)."""
+    cost_fn = cost_fn or settings.checker_cost
     system = load_prompt("checker")
     messages: list[dict] = [{"role": "user", "content": user}]
     err, toplam = None, 0.0
     for attempt in range(1, settings.max_schema_retries + 2):
         est_in = estimate_tokens(system + "".join(m["content"] for m in messages))
-        stop = guard.check(settings.checker_cost(est_in, settings.checker_max_tokens))
+        stop = guard.check(cost_fn(est_in, settings.checker_max_tokens))
         if stop:
             return None, err, stop, toplam
         res = client.complete(system=system, messages=messages, max_tokens=settings.checker_max_tokens)
-        cost = settings.checker_cost(res.input_tokens, res.output_tokens)
+        cost = cost_fn(res.input_tokens, res.output_tokens)
         toplam += cost
         charge(rep=rep, repo=repo, guard=guard, cost=cost, input_tokens=res.input_tokens,
                output_tokens=res.output_tokens, dry=dry)
@@ -171,23 +174,25 @@ def karar_ver(draft: PostDraft, sonuc: DenetimSonucu) -> Denetim:
 
 def denetle(*, draft: PostDraft, kaynaklar: list[tuple[str, str]], izinli_hostlar: set[str],
             client: LLMClient | None, settings: Settings, guard: BudgetGuard, repo: Repo, rep: RunReport,
-            dry: bool, sira: int, log: Callable[[str], None] = print) -> Denetim:
+            dry: bool, sira: int, log: Callable[[str], None] = print,
+            cost_fn: Callable[[float, float], float] | None = None, katman: int = 2) -> Denetim:
+    """katman: modelin kararı hangi katman sayılsın (2 bekçi, 3 son kontrol); cost_fn: o modelin fiyatı."""
     s1 = katman1(draft, izinli_hostlar)
     if s1:
         return Denetim("red", 1, s1, list(draft.iddialar))
     if client is None:
-        return Denetim("atlandi", 2, ["denetçi yapılandırılmamış"], list(draft.iddialar))
+        return Denetim("atlandi", katman, ["denetçi yapılandırılmamış"], list(draft.iddialar))
     if not kaynaklar:
-        return Denetim("atlandi", 2, ["kaynak metin yok"], list(draft.iddialar))
+        return Denetim("atlandi", katman, ["kaynak metin yok"], list(draft.iddialar))
     sonuc, err, stop, cost = model_denetimi(
         client=client, settings=settings, user=build_audit_message(draft, kaynaklar, settings.audit_source_max_chars),
-        n_iddia=len(draft.iddialar), guard=guard, repo=repo, rep=rep, dry=dry, sira=sira, log=log)
+        n_iddia=len(draft.iddialar), guard=guard, repo=repo, rep=rep, dry=dry, sira=sira, log=log, cost_fn=cost_fn)
     if stop:
-        return Denetim("atlandi", 2, [f"tavan: {stop}"], list(draft.iddialar), cost=cost, stop=stop)
+        return Denetim("atlandi", katman, [f"tavan: {stop}"], list(draft.iddialar), cost=cost, stop=stop)
     if sonuc is None:
-        return Denetim("atlandi", 2, [f"denetçi çıktısı geçersiz: {err}"], list(draft.iddialar), cost=cost)
+        return Denetim("atlandi", katman, [f"denetçi çıktısı geçersiz: {err}"], list(draft.iddialar), cost=cost)
     d = karar_ver(draft, sonuc)
-    d.cost = cost
+    d.katman, d.cost = katman, cost
     return d
 
 
@@ -197,11 +202,13 @@ def kaynaklar_for(repo: Repo, haber) -> tuple[list[tuple[str, str]], set[str]]:
 
 
 def kaydet(repo: Repo, d: Denetim, *, settings: Settings, run_id: int | None, news_id: int | None,
-           post_id: int | None, round: int) -> int:
+           post_id: int | None, round: int, son_kontrol: bool = False) -> int:
     findings = {"sorunlar": d.sorunlar, "notlar": d.notlar,
                 "model": d.sonuc.model_dump() if d.sonuc else None}
+    model, aile = ((settings.final_checker_model, settings.final_checker_same_family) if son_kontrol
+                   else (settings.checker_model, settings.checker_same_family))
     return repo.add_audit(run_id=run_id, news_id=news_id, post_id=post_id, round=round,
-                          model=settings.checker_model, same_family=settings.checker_same_family,
+                          model=model, same_family=aile,
                           layer=d.katman, verdict=d.karar,
                           findings_json=json.dumps(findings, ensure_ascii=False), cost_usd=d.cost)
 

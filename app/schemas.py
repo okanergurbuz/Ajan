@@ -156,6 +156,22 @@ class DenetimSonucu(BaseModel):
     ozet: str = Field(max_length=400, description="Denetimin bir-iki cümlelik özeti")
 
 
+class Duzeltme(BaseModel):
+    """Nokta düzeltme: taslakta BİREBİR geçen bir parçanın yerine geçecek metin (betik yerleştirir)."""
+    model_config = ConfigDict(extra="forbid")
+
+    yer: str = Field(max_length=60, description="ör. 'kanca', 'slayt 3 metin', 'sahne 5 ekranda', 'açıklama'")
+    eski: str = Field(min_length=3, max_length=600, description="Taslaktaki metinden birebir kopya")
+    yeni: str = Field(max_length=600, description="Yerine geçecek metin; boşsa parça silinir")
+
+
+class DuzeltmeCiktisi(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    duzeltmeler: list[Duzeltme] = Field(default_factory=list, max_length=12)
+    cikarilacak_iddialar: list[int] = Field(default_factory=list, description="Silinecek iddiaların numaraları")
+
+
 def extract_json(text: str) -> str:
     """Model ``` ile sarsa ya da önüne/arkasına metin eklese bile JSON nesnesini çıkar."""
     start, end = text.find("{"), text.rfind("}")

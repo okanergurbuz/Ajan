@@ -46,6 +46,15 @@ CHECKER_MAX_TOKENS = 4000    # denetçi çıktısı (görünmeyen düşünme dah
 CHECKER_EFFORT = "medium"
 AUDIT_SOURCE_MAX_CHARS = 24_000  # denetçiye verilen kaynak metnin toplam üst sınırı
 
+# --- v2f son kontrol ve hacim (insanın) -------------------------------------
+FINAL_CHECKER_EFFORT = "medium"  # son kontrol modeli (.env: FINAL_CHECKER_MODEL, ör. claude-opus-5-5)
+WRITE_TOP_N = 2              # araştırmanın 'değer' dediklerinden koşu başına en fazla yazılan taslak
+                             # (haftada 3–4 gönderi için; araştırma yine SELECT_TOP_N haberle yapılır)
+
+# --- Arşiv ve yedek (insanın) ----------------------------------------------
+BACKUP_WARN_DAYS = 7         # son yedek bundan eskiyse hub uyarır
+# Yedek klasörü .env'deki YEDEK_KLASORU'ndan okunur (ör. OneDrive klasörü); boşsa data/yedek (aynı disk).
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -87,6 +96,15 @@ class Settings:
     checker_max_tokens: int = CHECKER_MAX_TOKENS
     max_audit_rounds: int = MAX_AUDIT_ROUNDS
     audit_source_max_chars: int = AUDIT_SOURCE_MAX_CHARS
+    # Son kontrol (bekçiden geçen son taslağa bir kez, daha güçlü model)
+    final_checker_model: str | None = None
+    final_checker_price_input_per_mtok: float | None = None
+    final_checker_price_output_per_mtok: float | None = None
+    final_checker_effort: str = FINAL_CHECKER_EFFORT
+    write_top_n: int = WRITE_TOP_N
+    # Arşiv ve yedek
+    backup_dir: Path | None = None      # None → data/yedek (veritabanıyla aynı disk)
+    backup_warn_days: int = BACKUP_WARN_DAYS
 
     @property
     def prices_known(self) -> bool:
@@ -126,6 +144,15 @@ class Settings:
         return self._cost(self.checker_price_input_per_mtok, self.checker_price_output_per_mtok,
                           input_tokens, output_tokens)
 
+    def final_checker_cost(self, input_tokens: int | float, output_tokens: int | float) -> float:
+        return self._cost(self.final_checker_price_input_per_mtok, self.final_checker_price_output_per_mtok,
+                          input_tokens, output_tokens)
+
+    @property
+    def final_checker_same_family(self) -> bool:
+        aile = lambda m: (m or "").split("-")[0].casefold()  # noqa: E731
+        return aile(self.final_checker_model) == aile(self.model_name)
+
 
 def _float_env(name: str) -> float | None:
     raw = os.environ.get(name, "").strip()
@@ -148,4 +175,8 @@ def load_settings(dry: bool) -> Settings:
         checker_model=os.environ.get("CHECKER_MODEL", "").strip() or None,
         checker_price_input_per_mtok=_float_env("CHECKER_PRICE_INPUT_PER_MTOK"),
         checker_price_output_per_mtok=_float_env("CHECKER_PRICE_OUTPUT_PER_MTOK"),
+        final_checker_model=os.environ.get("FINAL_CHECKER_MODEL", "").strip() or None,
+        final_checker_price_input_per_mtok=_float_env("FINAL_CHECKER_PRICE_INPUT_PER_MTOK"),
+        final_checker_price_output_per_mtok=_float_env("FINAL_CHECKER_PRICE_OUTPUT_PER_MTOK"),
+        backup_dir=Path(os.environ["YEDEK_KLASORU"].strip()) if os.environ.get("YEDEK_KLASORU", "").strip() else None,
     )

@@ -132,8 +132,22 @@ CREATE TABLE IF NOT EXISTS reviews (
     link        TEXT                           -- paylaşılan gönderinin adresi (insan girer)
 );
 
+-- Paylaşılan gönderinin istatistikleri: insan Instagram'da bakar, hub'dan elle girer.
+-- Bir gönderiye birden çok ölçüm girilebilir (ör. 1. ve 7. gün); arşiv en sonuncusunu gösterir.
+CREATE TABLE IF NOT EXISTS post_stats (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id     INTEGER NOT NULL REFERENCES posts(id),
+    created_at  TEXT    NOT NULL,              -- kaydın girildiği an (UTC)
+    measured_on TEXT    NOT NULL,              -- ölçüm günü, yerel (YYYY-MM-DD)
+    likes       INTEGER CHECK (likes IS NULL OR likes >= 0),
+    saves       INTEGER CHECK (saves IS NULL OR saves >= 0),
+    reach       INTEGER CHECK (reach IS NULL OR reach >= 0),
+    note        TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at);
 CREATE INDEX IF NOT EXISTS idx_reviews_post  ON reviews (post_id);
+CREATE INDEX IF NOT EXISTS idx_stats_post    ON post_stats (post_id);
 CREATE INDEX IF NOT EXISTS idx_audits_post   ON audits (post_id);
 CREATE INDEX IF NOT EXISTS idx_news_status   ON news (status, published_at);
 CREATE INDEX IF NOT EXISTS idx_steps_run     ON agent_steps (run_id);

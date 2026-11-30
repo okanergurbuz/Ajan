@@ -112,14 +112,19 @@ class SayanYazar:
         return self.ic.complete(system=system, messages=messages, max_tokens=max_tokens)
 
 
-def test_red_duzeltme_kabul(settings, repo):
+def test_red_nokta_duzeltme_kabul(settings, repo):
     yazar, denetci = SayanYazar(), Denetci(["desteksiz", "temiz", "temiz"])
     ozet = calistir(settings, repo, writer_client=yazar, checker_client=denetci)
     assert ozet["yazim"].produced == 2 and denetci.cagri == 3
+    # red → taslak baştan yazılmadı: 2 taslak + 1 nokta düzeltme isteği
+    assert len(yazar.istekler) == 3 and "<taslak_metinleri>" in yazar.istekler[1]
     assert "<bekci_bulgulari>" in yazar.istekler[1] and "uydurma ayrıntı" in yazar.istekler[1]
+    assert "<onceki_taslak>" not in "".join(yazar.istekler)
     ilk = repo.list_posts(status="taslak")[-1]
-    assert [(a["round"], a["verdict"]) for a in repo.audits_for_post(ilk["id"])] == [(1, "red"), (2, "kabul")]
-    assert "BEKÇİ: tur 1: red → tur 2: kabul" in render(ilk, repo.audits_for_post(ilk["id"]))
+    assert ilk["hook"].endswith("(düzeltildi)")
+    assert [(a["round"], a["verdict"], a["layer"]) for a in repo.audits_for_post(ilk["id"])] == \
+        [(1, "red", 2), (2, "kabul", 2), (3, "kabul", 3)]
+    assert "BEKÇİ: tur 1: red → tur 2: kabul → son kontrol: kabul" in render(ilk, repo.audits_for_post(ilk["id"]))
 
 
 def test_uc_kez_red_reddedilir(settings, repo):
@@ -165,5 +170,5 @@ def test_sonradan_denetim_komutu(settings, repo, monkeypatch, tmp_path, capsys):
     out = capsys.readouterr().out
     assert "Karar: kabul" in out and "değiştirilmedi" in out
     kontrol = Repo(tmp_path / "kuru.db")
-    assert [a["round"] for a in kontrol.audits_for_post(pid)] == [1, 0]
+    assert [(a["round"], a["layer"]) for a in kontrol.audits_for_post(pid)] == [(1, 2), (2, 3), (0, 2)]
     kontrol.close()

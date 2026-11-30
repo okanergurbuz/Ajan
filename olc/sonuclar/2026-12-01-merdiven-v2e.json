@@ -1,0 +1,90 @@
+{
+ "etiket": "2026-12-01-merdiven-v2e",
+ "tarih": "2026-12-01",
+ "kuru": false,
+ "girdi": {
+  "haber": 36,
+  "kaynaklar": {
+   "Webtekno": 17,
+   "Webrazzi": 11,
+   "TechCrunch AI": 5,
+   "The Verge AI": 2,
+   "Hugging Face Blog": 1
+  }
+ },
+ "modeller": {
+  "siniflayici": "claude-haiku-5-5",
+  "yazar": "claude-sonnet-5-5",
+  "yazar_effort": "low",
+  "bekci": "claude-haiku-5-5",
+  "naif": "claude-sonnet-5-5",
+  "naif_effort": "varsayılan",
+  "hakem": "claude-opus-5-5",
+  "hakem_effort": "medium"
+ },
+ "ayarlar": {
+  "max_per_source": 2,
+  "min_score": 0.6,
+  "select_top_n": 3,
+  "max_audit_rounds": 2,
+  "research_max_pages": 2
+ },
+ "ozet": {
+  "merdiven": {
+   "cagri": 28,
+   "input_tokens": 196395,
+   "output_tokens": 47867,
+   "maliyet": 0.44748260000000006,
+   "sure_sn": 232.58302259999982
+  },
+  "hakem": {
+   "cagri": 3,
+   "input_tokens": 34305,
+   "output_tokens": 3860,
+   "maliyet": 0.21442,
+   "sure_sn": 0.0
+  }
+ },
+ "yollar": {
+  "merdiven": {
+   "taslak": 3,
+   "alinti": {
+    "iddia": 11,
+    "kaynakli": 11,
+    "alinti_bulunan": 11,
+    "alinti_bulunamayan": 0,
+    "birincil_ihlali": 0
+   },
+   "hakem": {
+    "denetlenen": 3,
+    "temiz": 2,
+    "destekleniyor": 10,
+    "kismen": 1,
+    "desteklenmiyor": 0,
+    "desteksiz_ifade": 2
+   }
+  }
+ },
+ "bilgi": {
+  "merdiven": {
+   "secilen": [
+    28,
+    13,
+    14
+   ],
+   "bekci_reddi": 0,
+   "tavan": false,
+   "okunan_sayfa": 3
+  }
+ },
+ "notlar": [
+  "Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli.",
+  "Naif yol yeniden koşturulmadı; naif sütunu `2026-11-29-sonnet-5-5`, önceki merdiven sütunu `2026-11-30-merdiven-v2d` ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; hakem kararları farklı koşulardan. Naif sütunu o günkü prompt'larla üretildi; sonraki prompt değişikliklerini görmedi.",
+  "Bu koşudaki ayarlar: kaynak başına en fazla 2 haber. Değişiklik: araştırmada tekrar okuma engeli ve en fazla 2 sayfa (kodda); yazar ve bekçiye nicelik/kesinlik kuralı (many → birçok, may → olabilir, seem → gibi görünüyor)."
+ ],
+ "karsilastirma": {
+  "onceki": "2026-11-30-merdiven-v2d",
+  "naif": "2026-11-29-sonnet-5-5",
+  "degisiklik": "araştırmada tekrar okuma engeli ve en fazla 2 sayfa (kodda); yazar ve bekçiye nicelik/kesinlik kuralı (many → birçok, may → olabilir, seem → gibi görünüyor)"
+ }
+}

@@ -58,7 +58,8 @@ def merdiven_kos(*, snapshot: list[dict], repo: Repo, settings: Settings, client
         raporlar.append(a_rep)
         if degerli:
             raporlar += list(write_from_research(settings=settings, client=clients["yazar"], repo=repo, guard=guard,
-                                                 items=degerli, dry=dry, checker_client=clients["bekci"], log=log))
+                                                 items=degerli, dry=dry, checker_client=clients["bekci"],
+                                                 final_checker_client=clients.get("son_kontrol"), log=log))
     ozet = YolOzeti(sure_sn=perf_counter() - t0)
     for r in raporlar:
         ozet.ekle(r, dry)
@@ -176,7 +177,9 @@ def rapor_md(sonuc: dict, kolonlar: list[dict], kor: list[dict] | None, acik_tas
         f"({', '.join(f'{k} {v}' for k, v in sonuc['girdi']['kaynaklar'].items())}); yollar aynı sayfa önbelleğini kullandı.",
         "",
         f"**Modeller:** merdiven — sınıflayıcı `{md['siniflayici']}`, araştırma + yazar `{md['yazar']}` "
-        f"(effort {md['yazar_effort']}), bekçi `{md['bekci']}` · naif — `{md['naif']}` (effort {md['naif_effort']}) · "
+        f"(effort {md['yazar_effort']}), bekçi `{md['bekci']}`"
+        + (f", son kontrol `{md['son_kontrol']}`" if md.get("son_kontrol") else "")
+        + f" · naif — `{md['naif']}` (effort {md['naif_effort']}) · "
         f"hakem — `{md['hakem']}` (effort {md['hakem_effort']}, kör: her taslak ayrı çağrıda, yolu söylenmeden).",
         "",
         *tablo_md(kolonlar),
@@ -270,13 +273,16 @@ def main(argv: list[str] | None = None) -> int:
     if args.kuru:
         sources, fetch_feed, fetch_page = fixtures.KURU_KAYNAKLAR, fixtures.fetch_feed, fixtures.fetch_page
         clients = {"siniflayici": DryClassifierClient(), "ajan": DryResearchClient(), "yazar": DryClient(),
-                   "bekci": DryCheckerClient(), "naif": DryNaifClient(), "hakem": DryCheckerClient()}
+                   "bekci": DryCheckerClient(), "son_kontrol": DryCheckerClient(), "naif": DryNaifClient(),
+                   "hakem": DryCheckerClient()}
     else:
         sources, fetch_feed, fetch_page = load_sources(settings.sources_file), http_get, http_get
         clients = {"siniflayici": AnthropicClient(settings.classifier_model, settings.classifier_effort),
                    "ajan": AnthropicClient(settings.model_name, settings.effort),
                    "yazar": AnthropicClient(settings.model_name, settings.effort),
                    "bekci": AnthropicClient(settings.checker_model, settings.checker_effort),
+                   "son_kontrol": (AnthropicClient(settings.final_checker_model, settings.final_checker_effort)
+                                   if settings.final_checker_model else None),
                    "naif": AnthropicClient(oa.naif_model, oa.naif_effort),
                    "hakem": AnthropicClient(oa.hakem_model, oa.hakem_effort)}
     # Snapshot yeniden kullanılıyorsa sayfa önbelleği de onunki: aynı girdi = aynı haberler + aynı sayfa baytları.
@@ -300,6 +306,9 @@ def main(argv: list[str] | None = None) -> int:
     hub = Repo(settings.db_path)
     repo_m, repo_n, repo_h = taze_repo(veri / "merdiven.db"), taze_repo(veri / "naif.db"), taze_repo(veri / "hakem.db")
     notlar = ["Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli."]
+    if settings.final_checker_model and settings.final_checker_model == oa.hakem_model:
+        notlar.append(f"Merdivenin son kontrolü ve hakem aynı model (`{oa.hakem_model}`): hakem merdiven için "
+                      "bağımsız değil; doğruluğun asıl ölçüsü kör insan değerlendirmesi.")
     try:
         print("1) Merdiven")
         mo, m_taslak, m_bilgi = merdiven_kos(snapshot=snapshot, repo=repo_m, settings=olcum, clients=clients,
@@ -352,12 +361,13 @@ def main(argv: list[str] | None = None) -> int:
             "etiket": etiket, "tarih": date.today().isoformat(), "kuru": args.kuru,
             "girdi": {"haber": len(snapshot), "kaynaklar": dict(Counter(h["source"] for h in snapshot).most_common())},
             "modeller": {"siniflayici": settings.classifier_model, "yazar": settings.model_name,
-                         "yazar_effort": settings.effort, "bekci": settings.checker_model, "naif": oa.naif_model,
+                         "yazar_effort": settings.effort, "bekci": settings.checker_model,
+                         "son_kontrol": settings.final_checker_model, "naif": oa.naif_model,
                          "naif_effort": oa.naif_effort or "varsayılan", "hakem": oa.hakem_model,
                          "hakem_effort": oa.hakem_effort},
             "ayarlar": {"max_per_source": settings.max_per_source, "min_score": settings.min_score,
                         "select_top_n": settings.select_top_n, "max_audit_rounds": settings.max_audit_rounds,
-                        "research_max_pages": settings.research_max_pages},
+                        "research_max_pages": settings.research_max_pages, "write_top_n": settings.write_top_n},
             "ozet": {"merdiven": asdict(mo), "hakem": asdict(ho)},
             "yollar": {"merdiven": yol_olcutleri(m_taslak, repo_m, haberler, h_sonuc, "merdiven")},
             "bilgi": {"merdiven": m_bilgi},

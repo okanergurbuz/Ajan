@@ -4,6 +4,7 @@ from dataclasses import replace
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from app import review
 from app.config import ROOT
 from app.db.repo import Repo
 from tests.test_pipeline import calistir
@@ -82,6 +83,51 @@ def test_duzenle_ve_kaydet(kuru_db):
     r = Repo(db)
     assert "Elle yazılmış yeni kanca" in r.get_post(pid)["payload_json"]
     r.close()
+
+
+def test_arsiv_ekrani_istatistik_ve_yedek(kuru_db, monkeypatch, tmp_path):
+    monkeypatch.setenv("YEDEK_KLASORU", str(tmp_path / "yedek-test"))  # gerçek yedek klasörüne yazma
+    db, ids = kuru_db
+    r = Repo(db)
+    for pid in ids:
+        review.onayla(r, pid)
+    review.paylasildi_isaretle(r, ids[0], "https://www.instagram.com/p/deneme/")
+    r.close()
+
+    at = ac()
+    at.sidebar.radio(key="sayfa").set_value("Arşiv").run()
+    assert not at.exception
+    assert len(at.dataframe[0].value) == 2 and len(at.expander) == 2
+    assert next(m for m in at.metric if m.label == "Paylaşılan").value == "1"
+    assert "Henüz hiç yedek yok" in at.warning[0].value
+    assert not any("Instagram'a" in b.label or "Yayınla" in b.label for b in at.button)
+
+    at.number_input(key=f"stat_kaydetme_{ids[0]}").set_value(7)
+    at.number_input(key=f"stat_begeni_{ids[0]}").set_value(40)
+    at.button(key=f"stat_kaydet_{ids[0]}").click().run()
+    assert not at.exception and not at.error
+    r = Repo(db)
+    assert [(s["likes"], s["saves"], s["reach"]) for s in r.stats_for_post(ids[0])] == [(40, 7, None)]
+    r.close()
+    assert next(m for m in at.metric if m.label == "Ort. kaydetme").value == "7.0"
+
+    at.button(key="yedekle").click().run()
+    assert not at.exception and len(list((tmp_path / "yedek-test").glob("kuru-*.db"))) == 1
+
+    at.text_input(key="arsiv_ara").input("hiçbir-taslakta-olmayan").run()
+    assert "Bu filtreyle gönderi yok." in at.info[0].value
+
+
+def test_son_kontrol_uyarisi_taslakta_gorunur(settings, monkeypatch, tmp_path):
+    from tests.test_duzelt import SonDenetci
+    monkeypatch.setattr("app.config.DATA_DIR", tmp_path)
+    r = Repo(tmp_path / "kuru.db")
+    calistir(replace(settings, db_path=tmp_path / "kuru.db"), r, final_checker_client=SonDenetci())
+    r.close()
+    at = ac()
+    assert not at.exception
+    assert any("son kontrol bulgusu" in w.value for w in at.warning)
+    assert "son kontrol: red" in metinler(at)
 
 
 def test_diger_ekranlar_acilir(kuru_db):
