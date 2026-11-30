@@ -90,3 +90,31 @@ def test_kuru_olcum_uctan_uca(monkeypatch, tmp_path):
     assert karsilastir.main(["--kuru", "--klasor", str(klasor), "--etiket", "deneme",
                              "--snapshot", str(klasor / "veri" / "deneme" / "snapshot.json")]) == 0
     assert (klasor / "SONUC.md").read_text(encoding="utf-8").count("<!-- olcum:deneme:baslangic -->") == 1
+
+
+def test_sadece_merdiven_ayni_girdiyle_karsilastirir(monkeypatch, tmp_path):
+    monkeypatch.setattr("app.config.DATA_DIR", tmp_path / "data")
+    klasor = tmp_path / "olc"
+    snap = klasor / "veri" / "ilk" / "snapshot.json"
+    assert karsilastir.main(["--kuru", "--klasor", str(klasor), "--etiket", "ilk"]) == 0
+    indirilen = len(list((klasor / "veri" / "ilk" / "sayfalar").iterdir()))
+
+    with pytest.raises(SystemExit):  # --onceki olmadan çalışmaz
+        karsilastir.main(["--kuru", "--klasor", str(klasor), "--sadece-merdiven", "--snapshot", str(snap)])
+    assert karsilastir.main(["--kuru", "--klasor", str(klasor), "--etiket", "ayar", "--sadece-merdiven",
+                             "--snapshot", str(snap), "--onceki", "ilk"]) == 0
+
+    # aynı sayfa önbelleği kullanıldı: yeni indirme yok, yeni etiket klasöründe sayfa yok
+    assert len(list((klasor / "veri" / "ilk" / "sayfalar").iterdir())) == indirilen
+    assert not (klasor / "veri" / "ayar" / "sayfalar").exists()
+    md = (klasor / "SONUC.md").read_text(encoding="utf-8")
+    bolum = md.split("<!-- olcum:ayar:baslangic -->")[1]
+    assert "| Ölçüt | Merdiven · ilk | Merdiven · ayar | Naif · ilk |" in bolum
+    assert "Naif yol yeniden koşturulmadı" in bolum and "### Bu koşunun taslakları" in bolum
+    assert "### Kör değerlendirme" not in bolum
+    sonuc = json.loads((klasor / "sonuclar" / "ayar.json").read_text(encoding="utf-8"))
+    assert sonuc["karsilastirma"] == {"onceki": "ilk"} and "naif" not in sonuc["yollar"]
+    assert sonuc["ayarlar"]["max_per_source"] == 2
+    hub = Repo(tmp_path / "data" / "kuru.db")
+    assert [r["agent"] for r in reversed(hub.list_runs(2))] == ["olcum-merdiven", "olcum-hakem"]
+    hub.close()

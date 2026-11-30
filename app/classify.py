@@ -115,15 +115,15 @@ def classify_news(*, settings: Settings, client: LLMClient, repo: Repo, guard: B
     return rapor
 
 
-def select_top(*, repo: Repo, n: int, min_score: float, max_age_days: int) -> list:
-    """Betik seçer: puan eşiği, kaynak başına en fazla bir haber, en yüksek puan önce."""
+def select_top(*, repo: Repo, n: int, min_score: float, max_age_days: int, max_per_source: int = 2) -> list:
+    """Betik seçer: puan eşiği, kaynak başına en fazla `max_per_source` haber, en yüksek puan önce."""
     since = iso(datetime.now(timezone.utc) - timedelta(days=max_age_days))
-    secilen, kaynaklar = [], set()
+    secilen, kaynak_sayisi = [], {}
     for r in repo.news_by_status("siniflandi", limit=500, since_iso=since, by_score=True):
-        if r["score"] is None or r["score"] < min_score or r["source"] in kaynaklar:
+        if r["score"] is None or r["score"] < min_score or kaynak_sayisi.get(r["source"], 0) >= max_per_source:
             continue
         secilen.append(r)
-        kaynaklar.add(r["source"])
+        kaynak_sayisi[r["source"]] = kaynak_sayisi.get(r["source"], 0) + 1
         if len(secilen) == n:
             break
     for r in secilen:

@@ -43,12 +43,13 @@ python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız t
 python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
 streamlit run ui/hub.py                                        # hub: http://localhost:8501
 python -m olc.karsilastir [--kuru] [--snapshot S --etiket E]   # v2b: naif yol vs merdiven → olc/SONUC.md
+  [--sadece-merdiven --onceki E0]                              # aynı girdiyle yalnız merdiveni yeniden ölç
 python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
 pytest                                                         # testler API çağırmaz
 ```
 
 ## Mevcut aşama: v2a bekçi + hub (çalışıyor)
-v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub tamam. Kalan: ret nedenlerinden stil kuralı (veri birikince), v2b naif vs merdiven ölçümü · v3 istatistikten öğrenme. Notlar: `docs/v*-degerlendirme.md`.
+v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm tamam (merdiven ucuz çıkmadı; bkz. `docs/v2-degerlendirme.md`). Sürüyor: v2c merdiven ayarı (kaynak başına 2, yazar dolgu kuralı) + aynı snapshot'la yeniden ölçüm. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme.
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
@@ -60,7 +61,7 @@ v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub tamam. Kalan: ret ne
 - Arayüz: **Streamlit hub** (2026-11-29). Pipeline hub'dan değil terminalden çalıştırılır.
 
 ## Açık kararlar
-- Tek cümlelik niş (öneri: "teknolojiyle üretken olmak isteyen öğrenciler")
+- Tek cümlelik niş — Okan (2026-11-29): yalnız öğrenciler değil, teknolojiyi takip eden herkes; ton samimi, reklamsız. Cümle ve prompt'lara uygulanması v2c ölçümünden sonra.
 - `ANAYASA.md` metni (proje sahibi yazacak)
 
 ## Başarı ölçütleri

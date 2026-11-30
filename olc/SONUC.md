@@ -38,6 +38,17 @@ Her bölüm bir ölçüm koşusudur. Yöntem `olc/` altındaki kodda; ham sayıl
 
 Taslakların hangi yoldan geldiği yazılmadı. Her birine 1–5 puan ver; eşleştirme `olc/veri/2026-11-29-sonnet-5-5/anahtar.json` dosyasında (git'e girmez).
 
+**Sonuç (Okan puanladı, sonra eşleştirme açıldı — 2026-11-29).** Ölçek: "Kendi hesabımda en fazla küçük düzeltmeyle paylaşır mıydım?"
+
+| Taslak | Yol | Haber | İnsan puanı | Hakem |
+| --- | --- | --- | --- | --- |
+| A | merdiven | #28 WebBrain | 4 | temiz |
+| B | naif | #15 SAP işten çıkarmalar | 3 | temiz |
+| C | naif | #28 WebBrain | **1** | temiz |
+| D | naif | #13 Android widget | 4 | sorunlu (3 desteksiz ifade) |
+
+Ortalama: merdiven **4,0** (1 taslak) · naif **2,7** (3 taslak). Aynı haberde (WebBrain) doğrudan karşılaştırma: merdiven **4** – naif **1**. İnsan puanı ile hakemin doğruluk kararı birbirinden bağımsız çıktı: hakemden "temiz" geçen C en düşük puanı, "sorunlu" D yüksek puanı aldı — doğruluk ve paylaşılabilirlik ayrı ölçütler.
+
 #### Taslak A
 
 **Okuyacağın PDF'leri tarayıcıdaki yapay zekâ ajanına sor, WebBrain'i dene**
@@ -60,7 +71,7 @@ Kendi API anahtarın ya da yerel modelinle kullanırsan WebBrain'e ayrıca ücre
 
 #yapayzeka #üniversite #öğrenci #dersçalışma #açıkkaynak #üretkenlik
 
-Puan (1–5): ___
+Puan (1–5): _4__
 
 #### Taslak B
 
@@ -83,7 +94,7 @@ Bu hafta başvuru tablonu açacak mısın?
 
 #staj #kariyer #yazılım #üniversite #yapayzeka #işbaşvurusu
 
-Puan (1–5): ___
+Puan (1–5): __3_
 
 #### Taslak C
 
@@ -105,7 +116,7 @@ Hafta sonu deneyecek misin?
 
 #yapayzeka #açıkkaynak #github #yazılım #chrome #öğrenci
 
-Puan (1–5): ___
+Puan (1–5): _1__
 
 #### Taslak D
 
@@ -127,6 +138,85 @@ Kaydet, bir sonraki mini proje fikrin olsun.
 
 #yapayzeka #android #gemini #yazılım #vibecoding #öğrenci #teknoloji
 
-Puan (1–5): ___
+Puan (1–5): _4__
 
 <!-- olcum:2026-11-29-sonnet-5-5:bitis -->
+
+<!-- olcum:2026-11-30-merdiven-v2c:baslangic -->
+## 2026-11-30-merdiven-v2c
+
+**Tarih:** 2026-11-30 · **Girdi:** 36 haber (Webtekno 17, Webrazzi 11, TechCrunch AI 5, The Verge AI 2, Hugging Face Blog 1); yollar aynı sayfa önbelleğini kullandı.
+
+**Modeller:** merdiven — sınıflayıcı `claude-haiku-5-5`, araştırma + yazar `claude-sonnet-5-5` (effort low), bekçi `claude-haiku-5-5` · naif — `claude-sonnet-5-5` (effort varsayılan) · hakem — `claude-opus-5-5` (effort medium, kör: her taslak ayrı çağrıda, yolu söylenmeden).
+
+| Ölçüt | Merdiven · 2026-11-29-sonnet-5-5 | Merdiven · 2026-11-30-merdiven-v2c | Naif · 2026-11-29-sonnet-5-5 |
+| --- | --- | --- | --- |
+| Model çağrısı | 14 | 17 | 2 |
+| Girdi / çıktı token | 78,463 / 20,652 | 100,379 / 19,573 | 35,721 / 12,304 |
+| Maliyet | 0.1771 $ | 0.2216 $ | 0.1945 $ |
+| Süre | 105 sn | 104 sn | 81 sn |
+| Geçerli taslak | 1 | 2 | 3 |
+| Taslak başına maliyet | 0.1771 $ | 0.1108 $ | 0.0648 $ |
+| Okunan sayfa | 2 | 3 | 3 |
+| Kaynak gösterilen iddia (✅/🟡) | 3 | 4 | 22 |
+| …alıntısı okunan sayfada birebir bulunan (betik) | 3/3 | 4/4 | 22/22 |
+| Haber sitesinden “birincil” etiketi (betik) | 0 | 0 | 0 |
+| Hakem: desteklenmeyen iddia | 0 | 0 | 0 |
+| Hakem: kısmen desteklenen iddia | 0 | 1 | 2 |
+| Hakem: kaynakta olmayan gövde ifadesi | 0 | 0 | 3 |
+| Hakem: temiz taslak | 1/1 | 2/2 | 2/3 |
+
+**Oranlar:** naif / Merdiven · 2026-11-29-sonnet-5-5: toplam maliyet **1.1×**, taslak başına **0.4×**, süre **0.8×** · naif / Merdiven · 2026-11-30-merdiven-v2c: toplam maliyet **0.9×**, taslak başına **0.6×**, süre **0.8×** · Merdiven · 2026-11-30-merdiven-v2c / Merdiven · 2026-11-29-sonnet-5-5: toplam maliyet **1.3×**, taslak başına **0.6×**
+
+**Seçilen haberler:** Merdiven · 2026-11-29-sonnet-5-5 [13, 28] · Merdiven · 2026-11-30-merdiven-v2c [13, 14, 28] · Naif · 2026-11-29-sonnet-5-5 [13, 15, 28]. Bekçinin reddettiği taslak: Merdiven · 2026-11-29-sonnet-5-5 0 · Merdiven · 2026-11-30-merdiven-v2c 0.
+
+**Ölçüm notları:** Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli. Naif yol yeniden koşturulmadı; naif sütunu ve önceki merdiven sütunu `2026-11-29-sonnet-5-5` ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; hakem kararları farklı koşulardan. Bu koşudaki ayarlar: kaynak başına en fazla 2 haber; yazar prompt'unda kaynaklı mod için 'dolgu ayrıntı yazma' kuralı. Önceki naif koşu bu kuralı görmedi.
+
+**Sınırlar:** az sayıda koşu ve tek haber kümesi (model çıktıları koşudan koşuya değişir) · hakem de Claude ailesinden · “temiz taslak” hakemin ölçütüdür, okunurluk ya da etkileşimi ölçmez.
+
+### Bu koşunun taslakları
+
+#### Haber #14
+
+**Claude'da yaptığın aracı masaüstü uygulamasına çevirebilirsin**
+*reel*
+
+- Sahne 1 (4 sn) · ekranda: Claude'da yaptığın araç uygulama olabilir · ses: Claude'la yaptığın küçük aracı uygulama gibi açmak ister misin?
+- Sahne 2 (7 sn) · ekranda: Install as app (uygulama olarak yükle) · ses: Anthropic, Artifacts ile oluşturulan araçları Mac ve Windows'ta uygulama olarak çalıştıran Install as app özelliğini duyurdu.
+- Sahne 3 (6 sn) · ekranda: Ödev ya da proje aracın var mı? · ses: Artifacts'le bir araç yaptıysan, bu haber doğrudan senin işine yarayabilir.
+- Sahne 4 (8 sn) · ekranda: ChatGPT'de ortak limit planı · ses: Bir de ChatGPT tarafı var. Chat ve Work için ayrı haklar yerine ortak limit uygulanması planlanıyor. Yoğun kullanıyorsan dikkat et.
+- Sahne 5 (5 sn) · ekranda: Hangisini denerdin? · ses: Sen hangi aracını masaüstüne taşırdın? Yorumda yaz, kaydet.
+
+Claude'la yaptığın aracı uygulama gibi açabilmek ister misin? 🖥️  
+  
+Webrazzi'nin Yapay Zeka Gündemi #70 bülteninde, Anthropic'in Artifacts ile oluşturulan araçlar için Install as app özelliğini duyurduğu yer alıyor. Aynı bültende ChatGPT'de ortak kullanım limiti planı da var. Yoğun kullanıyorsan limitlerini takip et.  
+  
+Sen hangi aracını masaüstüne taşırdın?
+
+#yapayzeka #claude #chatgpt #teknoloji #öğrenci #üretkenlik
+
+Puan (1–5): ___
+
+#### Haber #28
+
+**Ödev araştırmasında PDF'leri tarayıcıda, açık kaynaklı bir yapay zekâ ajanıyla oku**
+*carousel*
+
+1. **40 sayfalık PDF'i tek tek okumak zorunda değilsin** — WebBrain adlı açık kaynaklı tarayıcı ajanı, açık sayfaları ve PDF'leri okuyup sorularını yanıtlıyor. Nasıl kullanabileceğine bak.
+2. **WebBrain ne?** — Tarayıcının içinde çalışan, açık kaynaklı bir yapay zekâ ajanı (AI agent). Chrome, Firefox ve Edge'de çalışıyor.
+3. **Ödevde nasıl kullanırsın?** — Makaleyi ya da PDF'i tarayıcıda aç. Sonra sor: 'Bu metnin ana argümanı ne? Yöntem bölümünü üç cümleyle özetle.'
+4. **Yerel model ya da kendi anahtarın** — Ollama, LM Studio ya da llama.cpp ile yerel model çalıştırabilirsin. WebBrain'in açık kaynaklı yazılımı ücretsiz sunuluyor. Ücretli Compass hizmeti de var.
+5. **Son söz yine sende** — Özeti kaynak metinle karşılaştır. Alıntıyı ya da sayıyı orijinalinde bulamıyorsan ödevine yazma.
+6. **Kaydet, bir sonraki ödev için lazım olacak** — Sen PDF'i görünce sekmeyi kapatanlardan mısın? Yoruma yaz.
+
+Uzun bir PDF'i görünce sekmeyi kapatıyor musun? WebBrain, tarayıcında açık olan sayfaları ve PDF'leri okuyup sorularını yanıtlayan açık kaynaklı bir ajan.  
+  
+Ödev araştırmasında özet çıkarmak için denemeye değer. Yerel modellerle çalıştırabiliyorsun. Çıkan özeti yine de kaynakla karşılaştır.  
+  
+📌 Kaydet, araştırma haftası lazım olacak.
+
+#yapayzeka #öğrenci #üniversite #ödev #üretkenlik #açıkkaynak
+
+Puan (1–5): ___
+
+<!-- olcum:2026-11-30-merdiven-v2c:bitis -->

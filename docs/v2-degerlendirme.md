@@ -62,3 +62,54 @@ Ham tablo: `olc/SONUC.md` (`2026-11-29-sonnet-5-5`). Girdi: 36 haber (hedef 40; 
 1. **Tekrar:** 1 vs 3 taslakla sonuç çıkmaz. Farklı günlerde 2–3 ölçüm daha (her biri ~0,6 $) ve aynı snapshot'la naif Opus koşusu.
 2. **Merdivenin verimi:** seçim eşiği (0,6) ve kaynak başına 1 kuralı bu koşuda yalnız 2 aday bıraktı → taslak başına maliyet şişti. Eşik/aday sayısı ayarı ölçülmeli.
 3. **Yazar effort'u:** low effort daha çok uydurma → bekçi turu → ek maliyet. `medium` ile ilk taslak daha temizse toplamda ucuzlayabilir; ölçülmeli.
+
+### Kör insan değerlendirmesi (Okan, 2026-11-29)
+Ölçek 1–5: "kendi hesabımda en fazla küçük düzeltmeyle paylaşır mıydım?" Puanlama yolu bilmeden yapıldı, eşleştirme sonra açıldı.
+
+| Taslak | Yol | Haber | Puan | Hakem |
+| --- | --- | --- | --- | --- |
+| A | merdiven | WebBrain | 4 | temiz |
+| B | naif | SAP işten çıkarmalar | 3 | temiz |
+| C | naif | WebBrain | **1** | temiz |
+| D | naif | Android widget | 4 | sorunlu |
+
+- Ortalama: merdiven 4,0 (n=1), naif 2,7 (n=3).
+- **Aynı haberde doğrudan karşılaştırma (WebBrain): merdiven 4, naif 1.** Bu ölçümün en temiz karşılaştırması; konu sabit, yalnız yol farklı.
+- **Doğruluk ≠ paylaşılabilirlik:** hakemden temiz geçen C en düşük puanı aldı; hakemin "sorunlu" dediği D 4 aldı. Bekçi/hakem yalnız doğruluğu ölçüyor; insan puanı başka bir boyut. İkisi birlikte izlenmeli.
+- Örneklem yine çok küçük (4 taslak, tek puanlayan).
+
+### Okan'ın geri bildirimi: C neden 1 aldı (2026-11-29)
+> "Çok samimi değil ve reklam gibi duruyor; biraz daha okuyucuya samimi hissettirmeli. Bu sadece öğrenci olmak zorunda değil, herhangi bir teknoloji takip eden birisi de okuduğunda içine çekilmeli."
+
+Aynı haberde A (4) ile C (1) karşılaştırması:
+- **Kanca:** A okuyucunun durumuyla başlıyor ("Okuyacağın PDF'leri … sor"); C ürün tanımıyla ("Tarayıcında çalışan, modelini kendin seçtiğin açık kaynak yapay zekâ ajanı: WebBrain") → ürün önce = reklam hissi.
+- **Gövde:** C'de özellik dökümü ("veri çıkarıyor, form dolduruyor, tıklıyor, geziniyor"), pazarlama sayısı ("depo yaklaşık 1.800 yıldızda"); A'da okuyucunun yapacağı somut adımlar (örnek prompt'lar).
+- **İki ayrı karar çıkıyor:** (1) stil kuralı — samimi, reklamsız, okuyucunun durumundan başla; (2) **niş genişliyor** — yalnız öğrenciler değil, teknolojiyi takip eden herkes. Uygulama v2c ölçümünden sonra (ölçülen ayarlar karışmasın).
+
+## v2c — merdiven ayarı, aynı girdiyle yeniden ölçüm (2026-11-30)
+
+Ayarlar: kaynak başına en fazla 2 haber (1'di) + yazar prompt'unda "dolgu ayrıntı yazma" kuralı. Aynı 36 haber, aynı sayfa önbelleği; naif yol yeniden koşturulmadı. Ölçüm maliyeti 0,374 $. Tablo: `olc/SONUC.md` (`2026-11-30-merdiven-v2c`).
+
+| | Merdiven (11-29) | Merdiven v2c (11-30) | Naif (11-29) |
+| --- | --- | --- | --- |
+| Geçerli taslak | 1 | 2 | 3 |
+| Toplam maliyet | 0,177 $ | 0,222 $ | 0,195 $ |
+| Taslak başına | 0,177 $ | **0,111 $** | 0,065 $ |
+| Hakem: temiz | 1/1 | 2/2 | 2/3 |
+| Hakem: kaynaksız gövde ifadesi | 0 | 0 | 3 |
+
+Aşama maliyeti (merdiven, 11-29 → 11-30):
+
+| Aşama | 11-29 | 11-30 |
+| --- | --- | --- |
+| Sınıflayıcı | 0,004 $ | 0,004 $ |
+| Araştırma | 0,064 $ (2 haber) | 0,122 $ (3 haber) |
+| Yazar | 0,104 $ (1 taslak, 3 tur) | 0,090 $ (2 taslak, toplam 3 çağrı) |
+| Bekçi | 0,006 $ | 0,006 $ |
+
+### Okuma
+- **Dolgu kuralı işe yaradı:** taslak başına yazar çağrısı 3 → 1,5; yazarın taslak başına maliyeti 0,104 → 0,045 $. WebBrain'de ilk turdaki bulgu 5 → 2 (kalan ikisi dünkü aynı "ücretsiz" inceliği: kaynak yalnız WebBrain'e ücret ödenmediğini söylüyor, API'nin kendisi ücretli olabilir). #14 ilk turda kabul.
+- **Kaynak başına 2 kuralı bir taslak daha getirdi** (#14 Yapay Zeka Gündemi), ama araştırma maliyetini ikiye katladı.
+- **Taslak başına maliyet %37 düştü (0,177 → 0,111 $), ama naif yol hâlâ 1,7× ucuz.** Doğrulukta merdiven önde: 2/2 temiz, kaynaksız ifade 0 (naif 3).
+- **Kalan en büyük israf: #13 (Android widget).** Sınıflayıcı iki gün de yüksek puan verdi (0,75 / 0,70), araştırma ajanı iki gün de "beta, yalnız Pixel; öğrenci bugün kullanamaz" diye eledi → her seferinde ~0,04 $ boşa. Sınıflayıcı ile araştırmacının "değer" ölçütü uyuşmuyor. Niş "teknolojiyi takip eden herkes"e genişleyince bu haber değerli sayılabilir; niş değişikliğinden sonra yeniden bakılmalı.
+- **Bekçi ince bir hatayı yakaladı:** #14'te kaynak ortak limitin "planlandığını" söylüyor, taslak "uygulandığını" yazmış → iddia kısmen, etiket ⛔'ya düşürüldü. Hakem de aynı iddiayı "kısmen" buldu.

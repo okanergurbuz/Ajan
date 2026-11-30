@@ -76,6 +76,19 @@ def test_secim_esik_ve_kaynak_basina_bir(settings, toplanmis):
     assert select_top(repo=toplanmis, n=3, min_score=0.6, max_age_days=3) == []  # ikinci kez seçilmez
 
 
+def test_kaynak_basina_sinir(settings, repo):
+    for i, (kaynak, puan) in enumerate([("A", 0.9), ("A", 0.8), ("A", 0.7), ("B", 0.65)], 1):
+        nid = repo.add_news(url=f"https://x.test/{i}", source=kaynak, source_type="haber", lang="tr",
+                            title=f"haber {i}", summary="", published_at="2999-01-01T00:00:00+00:00")
+        repo.update_news(nid, status="siniflandi", score=puan)
+    bir = select_top(repo=repo, n=3, min_score=0.6, max_age_days=3, max_per_source=1)
+    assert [h["id"] for h in bir] == [1, 4]
+    for h in bir:
+        repo.update_news(h["id"], status="siniflandi")
+    iki = select_top(repo=repo, n=3, min_score=0.6, max_age_days=3, max_per_source=2)
+    assert [h["id"] for h in iki] == [1, 2, 4]
+
+
 def test_siniflama_tavani(settings, toplanmis):
     from dataclasses import replace
     s = replace(settings, classifier_model="haiku", classifier_price_input_per_mtok=1000.0,

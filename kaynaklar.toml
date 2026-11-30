@@ -4,7 +4,7 @@
 # tur = "haber"  → haber sitesi; buradaki iddialar en fazla 🟡 ikincil olur
 # aktif = false  → kaynağı silmeden geçici olarak kapatır
 #
-# Son test: 2026-11-28, hepsi erişilebilir.
+# Son test: 2026-11-29, hepsi erişilebilir (ilk 8: 2026-11-28).
 
 [[kaynak]]
 ad = "Webtekno"
@@ -53,3 +53,32 @@ ad = "GitHub Blog"
 url = "https://github.blog/feed/"
 dil = "en"
 tur = "resmi"
+
+# --- 2026-11-29 eklenenler (Okan'ın önerisi; Wired TR'nin RSS beslemesi olmadığı için eklenemedi) ---
+
+# Anthropic'in Claude makaleleri: haftada birkaç yazı, toplu yayımlanır.
+[[kaynak]]
+ad = "Claude Makaleleri"
+url = "https://claude.com/resources/articles/rss.xml"
+dil = "en"
+tur = "resmi"
+
+# Toplayıcı: bağlantılar başka sitelere gider; ajan o bağlantının alan adını okur.
+# Bağlantı resmi bir duyuruya gitse bile 'haber' sayılır (iddialar en fazla 🟡).
+[[kaynak]]
+ad = "Hacker News"
+url = "https://news.ycombinator.com/rss"
+dil = "en"
+tur = "haber"
+
+[[kaynak]]
+ad = "LOG"
+url = "https://www.log.com.tr/teknoloji-haberleri/feed/"
+dil = "tr"
+tur = "haber"
+
+[[kaynak]]
+ad = "Engadget"
+url = "https://www.engadget.com/rss.xml"
+dil = "en"
+tur = "haber"

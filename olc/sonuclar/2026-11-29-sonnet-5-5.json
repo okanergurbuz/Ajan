@@ -106,5 +106,40 @@
  },
  "notlar": [
   "Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli."
- ]
+ ],
+ "insan": {
+  "puanlayan": "Okan",
+  "tarih": "2026-11-29",
+  "olcek": "1–5: kendi hesabımda en fazla küçük düzeltmeyle paylaşır mıydım",
+  "puanlar": [
+   {
+    "harf": "A",
+    "yol": "merdiven",
+    "puan": 4,
+    "hakem_temiz": true
+   },
+   {
+    "harf": "B",
+    "yol": "naif",
+    "puan": 3,
+    "hakem_temiz": true
+   },
+   {
+    "harf": "C",
+    "yol": "naif",
+    "puan": 1,
+    "hakem_temiz": true
+   },
+   {
+    "harf": "D",
+    "yol": "naif",
+    "puan": 4,
+    "hakem_temiz": false
+   }
+  ],
+  "ortalama": {
+   "merdiven": 4.0,
+   "naif": 2.67
+  }
+ }
 }

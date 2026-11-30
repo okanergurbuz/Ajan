@@ -50,7 +50,8 @@ def merdiven_kos(*, snapshot: list[dict], repo: Repo, settings: Settings, client
     t0 = perf_counter()
     s = classify_news(settings=settings, client=clients["siniflayici"], repo=repo, guard=guard, dry=dry, log=log)
     raporlar = [s.run]
-    secilen = select_top(repo=repo, n=settings.select_top_n, min_score=settings.min_score, max_age_days=36_500)
+    secilen = select_top(repo=repo, n=settings.select_top_n, min_score=settings.min_score, max_age_days=36_500,
+                         max_per_source=settings.max_per_source)
     if secilen and s.run.status != "tavan":
         a_rep, degerli = research_news(settings=settings, client=clients["ajan"], repo=repo, guard=guard,
                                        haberler=secilen, fetch_page=sayfalar, dry=dry, log=log)
@@ -105,75 +106,101 @@ def taslak_md(t: PostDraft) -> str:
     return "\n".join(satir)
 
 
-def rapor_md(sonuc: dict, kor: list[dict]) -> str:
-    m, n = sonuc["yollar"]["merdiven"], sonuc["yollar"]["naif"]
-    mo, no = sonuc["ozet"]["merdiven"], sonuc["ozet"]["naif"]
+def kolon(ad: str, sonuc: dict, yol: str) -> dict:
+    """Rapor sütunu: bir ölçüm sonucundaki bir yolun sayıları."""
+    return {"ad": ad, "yol": yol, "ozet": sonuc["ozet"][yol], "olcut": sonuc["yollar"][yol], "bilgi": sonuc["bilgi"][yol]}
+
+
+def _tb(k: dict) -> float | None:
+    return k["ozet"]["maliyet"] / k["olcut"]["taslak"] if k["olcut"]["taslak"] else None
+
+
+def oranlar_md(kolonlar: list[dict]) -> list[str]:
+    """Naif sütunu ile her merdiven sütununu; birden fazla merdiven varsa yeniyi eskiyle karşılaştırır."""
+    out = []
+    naif = next((k for k in kolonlar if k["yol"] == "naif"), None)
+    merdivenler = [k for k in kolonlar if k["yol"] == "merdiven"]
+    for m in merdivenler if naif else []:
+        if m["ozet"]["maliyet"] and naif["ozet"]["maliyet"]:
+            parca = f"naif / {m['ad']}: toplam maliyet **{naif['ozet']['maliyet'] / m['ozet']['maliyet']:.1f}×**"
+            if _tb(m) and _tb(naif):
+                parca += f", taslak başına **{_tb(naif) / _tb(m):.1f}×**"
+            if m["ozet"]["sure_sn"]:
+                parca += f", süre **{naif['ozet']['sure_sn'] / m['ozet']['sure_sn']:.1f}×**"
+            out.append(parca)
+    if len(merdivenler) == 2 and merdivenler[0]["ozet"]["maliyet"]:
+        eski, yeni = merdivenler
+        parca = f"{yeni['ad']} / {eski['ad']}: toplam maliyet **{yeni['ozet']['maliyet'] / eski['ozet']['maliyet']:.1f}×**"
+        if _tb(eski) and _tb(yeni):
+            parca += f", taslak başına **{_tb(yeni) / _tb(eski):.1f}×**"
+        out.append(parca)
+    return out
+
+
+def tablo_md(kolonlar: list[dict]) -> list[str]:
+    def s(ad, f):
+        return "| " + ad + " | " + " | ".join(str(f(k)) for k in kolonlar) + " |"
+
+    a = lambda k: k["olcut"]["alinti"]  # noqa: E731
+    h = lambda k: k["olcut"]["hakem"]  # noqa: E731
+    return [
+        "| Ölçüt | " + " | ".join(k["ad"] for k in kolonlar) + " |",
+        "| --- |" + " --- |" * len(kolonlar),
+        s("Model çağrısı", lambda k: k["ozet"]["cagri"]),
+        s("Girdi / çıktı token", lambda k: f"{k['ozet']['input_tokens']:,} / {k['ozet']['output_tokens']:,}"),
+        s("Maliyet", lambda k: f"{k['ozet']['maliyet']:.4f} $"),
+        s("Süre", lambda k: f"{k['ozet']['sure_sn']:.0f} sn"),
+        s("Geçerli taslak", lambda k: k["olcut"]["taslak"]),
+        s("Taslak başına maliyet", lambda k: f"{_tb(k):.4f} $" if _tb(k) else "—"),
+        s("Okunan sayfa", lambda k: k["bilgi"]["okunan_sayfa"]),
+        s("Kaynak gösterilen iddia (✅/🟡)", lambda k: a(k).get("kaynakli", 0)),
+        s("…alıntısı okunan sayfada birebir bulunan (betik)",
+          lambda k: _oran(a(k).get("alinti_bulunan", 0), a(k).get("kaynakli", 0))),
+        s("Haber sitesinden “birincil” etiketi (betik)", lambda k: a(k).get("birincil_ihlali", 0)),
+        s("Hakem: desteklenmeyen iddia", lambda k: h(k)["desteklenmiyor"]),
+        s("Hakem: kısmen desteklenen iddia", lambda k: h(k)["kismen"]),
+        s("Hakem: kaynakta olmayan gövde ifadesi", lambda k: h(k)["desteksiz_ifade"]),
+        s("Hakem: temiz taslak", lambda k: _oran(h(k)["temiz"], h(k)["denetlenen"])),
+    ]
+
+
+def rapor_md(sonuc: dict, kolonlar: list[dict], kor: list[dict] | None, acik_taslaklar: list | None = None) -> str:
     md = sonuc["modeller"]
-
-    def satir(ad, a, b):
-        return f"| {ad} | {a} | {b} |"
-
-    def tb(o, y):
-        return f"{o['maliyet'] / y['taslak']:.4f} $" if y["taslak"] else "—"
-
-    oranlar = []
-    if mo["maliyet"] and no["maliyet"]:
-        oranlar.append(f"toplam maliyet: naif / merdiven = **{no['maliyet'] / mo['maliyet']:.1f}×**")
-    if m["taslak"] and n["taslak"] and mo["maliyet"]:
-        oranlar.append(f"taslak başına maliyet: naif / merdiven = "
-                       f"**{(no['maliyet'] / n['taslak']) / (mo['maliyet'] / m['taslak']):.1f}×**")
-    if mo["sure_sn"]:
-        oranlar.append(f"süre: naif / merdiven = **{no['sure_sn'] / mo['sure_sn']:.1f}×**")
-    ma, na, mh, nh = m["alinti"], n["alinti"], m["hakem"], n["hakem"]
-    secim_m, secim_n = set(sonuc["bilgi"]["merdiven"]["secilen"]), set(sonuc["bilgi"]["naif"]["secilen"])
-
+    oranlar = oranlar_md(kolonlar)
+    secimler = " · ".join(f"{k['ad']} {sorted(k['bilgi']['secilen'])}" for k in kolonlar)
+    bekci = " · ".join(f"{k['ad']} {k['bilgi']['bekci_reddi']}" for k in kolonlar if k["yol"] == "merdiven")
     govde = [
         f"## {sonuc['etiket']}",
         "",
         f"**Tarih:** {sonuc['tarih']} · **Girdi:** {sonuc['girdi']['haber']} haber "
-        f"({', '.join(f'{k} {v}' for k, v in sonuc['girdi']['kaynaklar'].items())}); iki yol aynı sayfa önbelleğini kullandı.",
+        f"({', '.join(f'{k} {v}' for k, v in sonuc['girdi']['kaynaklar'].items())}); yollar aynı sayfa önbelleğini kullandı.",
         "",
         f"**Modeller:** merdiven — sınıflayıcı `{md['siniflayici']}`, araştırma + yazar `{md['yazar']}` "
         f"(effort {md['yazar_effort']}), bekçi `{md['bekci']}` · naif — `{md['naif']}` (effort {md['naif_effort']}) · "
         f"hakem — `{md['hakem']}` (effort {md['hakem_effort']}, kör: her taslak ayrı çağrıda, yolu söylenmeden).",
         "",
-        "| Ölçüt | Merdiven | Naif |",
-        "| --- | --- | --- |",
-        satir("Model çağrısı", mo["cagri"], no["cagri"]),
-        satir("Girdi / çıktı token", f"{mo['input_tokens']:,} / {mo['output_tokens']:,}",
-              f"{no['input_tokens']:,} / {no['output_tokens']:,}"),
-        satir("Maliyet", f"{mo['maliyet']:.4f} $", f"{no['maliyet']:.4f} $"),
-        satir("Süre", f"{mo['sure_sn']:.0f} sn", f"{no['sure_sn']:.0f} sn"),
-        satir("Geçerli taslak", m["taslak"], n["taslak"]),
-        satir("Taslak başına maliyet", tb(mo, m), tb(no, n)),
-        satir("Okunan sayfa", sonuc["bilgi"]["merdiven"]["okunan_sayfa"], sonuc["bilgi"]["naif"]["okunan_sayfa"]),
-        satir("Kaynak gösterilen iddia (✅/🟡)", ma.get("kaynakli", 0), na.get("kaynakli", 0)),
-        satir("…alıntısı okunan sayfada birebir bulunan (betik)",
-              _oran(ma.get("alinti_bulunan", 0), ma.get("kaynakli", 0)), _oran(na.get("alinti_bulunan", 0), na.get("kaynakli", 0))),
-        satir("Haber sitesinden “birincil” etiketi (betik)", ma.get("birincil_ihlali", 0), na.get("birincil_ihlali", 0)),
-        satir("Hakem: desteklenmeyen iddia", mh["desteklenmiyor"], nh["desteklenmiyor"]),
-        satir("Hakem: kısmen desteklenen iddia", mh["kismen"], nh["kismen"]),
-        satir("Hakem: kaynakta olmayan gövde ifadesi", mh["desteksiz_ifade"], nh["desteksiz_ifade"]),
-        satir("Hakem: temiz taslak", _oran(mh["temiz"], mh["denetlenen"]), _oran(nh["temiz"], nh["denetlenen"])),
+        *tablo_md(kolonlar),
         "",
         ("**Oranlar:** " + " · ".join(oranlar)) if oranlar else "",
         "",
-        f"**Seçilen haberler:** merdiven {sorted(secim_m)} · naif {sorted(secim_n)} · ortak {sorted(secim_m & secim_n)}. "
-        f"Merdivende bekçinin reddettiği taslak: {sonuc['bilgi']['merdiven']['bekci_reddi']}.",
+        f"**Seçilen haberler:** {secimler}. Bekçinin reddettiği taslak: {bekci}.",
         "",
         "**Ölçüm notları:** " + " ".join(sonuc["notlar"]),
         "",
-        "**Sınırlar:** tek koşu ve tek haber kümesi (model çıktıları koşudan koşuya değişir; bu bir ilk ölçümdür) · "
+        "**Sınırlar:** az sayıda koşu ve tek haber kümesi (model çıktıları koşudan koşuya değişir) · "
         "hakem de Claude ailesinden · “temiz taslak” hakemin ölçütüdür, okunurluk ya da etkileşimi ölçmez.",
         "",
-        "### Kör değerlendirme",
-        "",
-        f"Taslakların hangi yoldan geldiği yazılmadı. Her birine 1–5 puan ver; eşleştirme "
-        f"`olc/veri/{sonuc['etiket']}/anahtar.json` dosyasında (git'e girmez).",
-        "",
     ]
-    for o in kor:
-        govde += [f"#### Taslak {o['harf']}", "", taslak_md(o["taslak"]), ""]
+    if kor:
+        govde += ["### Kör değerlendirme", "",
+                  f"Taslakların hangi yoldan geldiği yazılmadı. Her birine 1–5 puan ver; eşleştirme "
+                  f"`olc/veri/{sonuc['etiket']}/anahtar.json` dosyasında (git'e girmez).", ""]
+        for o in kor:
+            govde += [f"#### Taslak {o['harf']}", "", taslak_md(o["taslak"]), ""]
+    if acik_taslaklar:
+        govde += ["### Bu koşunun taslakları", ""]
+        for hid, t in acik_taslaklar:
+            govde += [f"#### Haber #{hid}", "", taslak_md(t), ""]
     return "\n".join(govde).replace("\n\n\n", "\n\n")
 
 
@@ -200,7 +227,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--etiket", help="Ölçüm adı (varsayılan: tarih + naif model)")
     p.add_argument("--snapshot", help="Var olan snapshot.json ile tekrar ölç")
     p.add_argument("--boyut", type=int, default=None, help="Snapshot haber sayısı (varsayılan 40)")
+    p.add_argument("--sadece-merdiven", action="store_true",
+                   help="Naif yolu yeniden koşturma; merdiveni aynı snapshot'la ölç, --onceki ölçümle karşılaştır")
+    p.add_argument("--onceki", help="Karşılaştırılacak önceki ölçümün etiketi (--sadece-merdiven ile)")
     args = p.parse_args(argv)
+    if args.sadece_merdiven and not (args.snapshot and args.onceki):
+        p.error("--sadece-merdiven için --snapshot ve --onceki gerekli (aynı girdiyle karşılaştırma)")
 
     settings = load_settings(dry=args.kuru)
     oa = OlcumAyarlari.yukle(settings)
@@ -218,6 +250,12 @@ def main(argv: list[str] | None = None) -> int:
     klasor = Path(args.klasor)
     veri = klasor / "veri" / etiket
     olcum = replace(settings, run_budget_usd=settings.daily_budget_usd)  # tavanlar: günlük ve aylık
+    onceki = None
+    if args.onceki:
+        onceki_yol = klasor / "sonuclar" / f"{args.onceki}.json"
+        if not onceki_yol.exists():
+            p.error(f"önceki ölçüm bulunamadı: {onceki_yol}")
+        onceki = json.loads(onceki_yol.read_text(encoding="utf-8"))
 
     if args.kuru:
         sources, fetch_feed, fetch_page = fixtures.KURU_KAYNAKLAR, fixtures.fetch_feed, fixtures.fetch_page
@@ -231,7 +269,8 @@ def main(argv: list[str] | None = None) -> int:
                    "bekci": AnthropicClient(settings.checker_model, settings.checker_effort),
                    "naif": AnthropicClient(oa.naif_model, oa.naif_effort),
                    "hakem": AnthropicClient(oa.hakem_model, oa.hakem_effort)}
-    sayfalar = OrtakSayfalar(veri / "sayfalar", fetch_page)
+    # Snapshot yeniden kullanılıyorsa sayfa önbelleği de onunki: aynı girdi = aynı haberler + aynı sayfa baytları.
+    sayfalar = OrtakSayfalar((Path(args.snapshot).parent if args.snapshot else veri) / "sayfalar", fetch_page)
 
     print(f"Ölçüm: {etiket}")
     if args.snapshot:
@@ -259,23 +298,32 @@ def main(argv: list[str] | None = None) -> int:
                         params={"etiket": etiket}, status="tavan" if m_bilgi["tavan"] else "tamam")
         print(f"   → {len(m_taslak)} taslak · {mo.cagri} çağrı · {mo.maliyet:.4f} $ · {mo.sure_sn:.0f} sn")
 
-        print("2) Naif yol")
-        t0 = perf_counter()
-        n_rep, n_sonuc = naif_kos(snapshot=snapshot, repo=repo_n, oa=oa, client=clients["naif"],
-                                  guard=new_guard(olcum, hub), fetch_page=sayfalar,
-                                  page_max_chars=settings.page_max_chars, dry=args.kuru, log=print)
-        no = YolOzeti(sure_sn=perf_counter() - t0)
-        no.ekle(n_rep, args.kuru)
-        hub_ozet_kaydet(hub, agent="olcum-naif", model=oa.naif_model, ozet=no, dry=args.kuru,
-                        params={"etiket": etiket}, status=n_rep.status, error=n_sonuc.neden)
-        n_taslak = [(t.haber_id, t.taslak) for t in n_sonuc.deger.taslaklar] if n_sonuc.deger else []
-        n_bilgi = {"secilen": [hid for hid, _ in n_taslak], "durum": n_sonuc.durum, "adim": n_sonuc.adim,
-                   "okunan_sayfa": len(repo_n.list_pages())}
-        if n_sonuc.durum != "tamam":
-            notlar.append(f"Naif yol '{n_sonuc.durum}' ile bitti: {n_sonuc.neden}.")
-        print(f"   → {len(n_taslak)} taslak · {no.cagri} çağrı · {no.maliyet:.4f} $ · {no.sure_sn:.0f} sn · {n_sonuc.adim} adım")
+        no, n_taslak, n_bilgi = YolOzeti(), [], None
+        if args.sadece_merdiven:
+            print(f"2) Naif yol — yeniden koşturulmadı ({args.onceki} sonucu kullanılacak)")
+            notlar += [f"Naif yol yeniden koşturulmadı; naif sütunu ve önceki merdiven sütunu `{args.onceki}` "
+                       "ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; "
+                       "hakem kararları farklı koşulardan.",
+                       f"Bu koşudaki ayarlar: kaynak başına en fazla {settings.max_per_source} haber; yazar "
+                       "prompt'unda kaynaklı mod için 'dolgu ayrıntı yazma' kuralı. Önceki naif koşu bu kuralı görmedi."]
+        else:
+            print("2) Naif yol")
+            t0 = perf_counter()
+            n_rep, n_sonuc = naif_kos(snapshot=snapshot, repo=repo_n, oa=oa, client=clients["naif"],
+                                      guard=new_guard(olcum, hub), fetch_page=sayfalar,
+                                      page_max_chars=settings.page_max_chars, dry=args.kuru, log=print)
+            no = YolOzeti(sure_sn=perf_counter() - t0)
+            no.ekle(n_rep, args.kuru)
+            hub_ozet_kaydet(hub, agent="olcum-naif", model=oa.naif_model, ozet=no, dry=args.kuru,
+                            params={"etiket": etiket}, status=n_rep.status, error=n_sonuc.neden)
+            n_taslak = [(t.haber_id, t.taslak) for t in n_sonuc.deger.taslaklar] if n_sonuc.deger else []
+            n_bilgi = {"secilen": [hid for hid, _ in n_taslak], "durum": n_sonuc.durum, "adim": n_sonuc.adim,
+                       "okunan_sayfa": len(repo_n.list_pages())}
+            if n_sonuc.durum != "tamam":
+                notlar.append(f"Naif yol '{n_sonuc.durum}' ile bitti: {n_sonuc.neden}.")
+            print(f"   → {len(n_taslak)} taslak · {no.cagri} çağrı · {no.maliyet:.4f} $ · {no.sure_sn:.0f} sn · {n_sonuc.adim} adım")
 
-        print("3) Hakem (kör)")
+        print("3) Hakem" + ("" if args.sadece_merdiven else " (kör)"))
         kor = kor_sira([{"yol": "merdiven", "haber": haberler[hid], "taslak": t} for hid, t in m_taslak]
                        + [{"yol": "naif", "haber": haberler[hid], "taslak": t} for hid, t in n_taslak], etiket)
         h_rep, h_sonuc = hakem_kos(ogeler=kor, repolar=[repo_m, repo_n], settings=settings, oa=oa,
@@ -296,19 +344,34 @@ def main(argv: list[str] | None = None) -> int:
                          "yazar_effort": settings.effort, "bekci": settings.checker_model, "naif": oa.naif_model,
                          "naif_effort": oa.naif_effort or "varsayılan", "hakem": oa.hakem_model,
                          "hakem_effort": oa.hakem_effort},
-            "ozet": {"merdiven": asdict(mo), "naif": asdict(no), "hakem": asdict(ho)},
-            "yollar": {"merdiven": yol_olcutleri(m_taslak, repo_m, haberler, h_sonuc, "merdiven"),
-                       "naif": yol_olcutleri(n_taslak, repo_n, haberler, h_sonuc, "naif")},
-            "bilgi": {"merdiven": m_bilgi, "naif": n_bilgi},
+            "ayarlar": {"max_per_source": settings.max_per_source, "min_score": settings.min_score,
+                        "select_top_n": settings.select_top_n, "max_audit_rounds": settings.max_audit_rounds},
+            "ozet": {"merdiven": asdict(mo), "hakem": asdict(ho)},
+            "yollar": {"merdiven": yol_olcutleri(m_taslak, repo_m, haberler, h_sonuc, "merdiven")},
+            "bilgi": {"merdiven": m_bilgi},
             "notlar": notlar,
         }
+        if args.sadece_merdiven:
+            sonuc["karsilastirma"] = {"onceki": args.onceki}
+            kolonlar = [kolon(f"Merdiven · {args.onceki}", onceki, "merdiven"),
+                        kolon(f"Merdiven · {etiket}", sonuc, "merdiven"),
+                        kolon(f"Naif · {args.onceki}", onceki, "naif")]
+            sonuc["modeller"]["naif"] = onceki["modeller"]["naif"]
+            sonuc["modeller"]["naif_effort"] = onceki["modeller"]["naif_effort"]
+        else:
+            sonuc["ozet"]["naif"] = asdict(no)
+            sonuc["yollar"]["naif"] = yol_olcutleri(n_taslak, repo_n, haberler, h_sonuc, "naif")
+            sonuc["bilgi"]["naif"] = n_bilgi
+            kolonlar = [kolon("Merdiven", sonuc, "merdiven"), kolon("Naif", sonuc, "naif")]
         (klasor / "sonuclar").mkdir(parents=True, exist_ok=True)
         (klasor / "sonuclar" / f"{etiket}.json").write_text(json.dumps(sonuc, ensure_ascii=False, indent=1),
                                                              encoding="utf-8")
         (veri / "anahtar.json").write_text(json.dumps(
             [{"harf": s.harf, "yol": s.yol, "haber_id": s.haber_id, "kanca": s.kanca, "temiz": s.temiz,
               "ozet": s.ozet, "bulgular": s.bulgular} for s in h_sonuc], ensure_ascii=False, indent=1), encoding="utf-8")
-        sonuc_md_yaz(klasor / "SONUC.md", etiket, rapor_md(sonuc, kor))
+        sonuc_md_yaz(klasor / "SONUC.md", etiket,
+                     rapor_md(sonuc, kolonlar, kor=None if args.sadece_merdiven else kor,
+                              acik_taslaklar=m_taslak if args.sadece_merdiven else None))
     finally:
         for r in (hub, repo_m, repo_n, repo_h):
             r.close()

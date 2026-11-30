@@ -1,0 +1,87 @@
+{
+ "etiket": "2026-11-30-merdiven-v2c",
+ "tarih": "2026-11-30",
+ "kuru": false,
+ "girdi": {
+  "haber": 36,
+  "kaynaklar": {
+   "Webtekno": 17,
+   "Webrazzi": 11,
+   "TechCrunch AI": 5,
+   "The Verge AI": 2,
+   "Hugging Face Blog": 1
+  }
+ },
+ "modeller": {
+  "siniflayici": "claude-haiku-5-5",
+  "yazar": "claude-sonnet-5-5",
+  "yazar_effort": "low",
+  "bekci": "claude-haiku-5-5",
+  "naif": "claude-sonnet-5-5",
+  "naif_effort": "varsayılan",
+  "hakem": "claude-opus-5-5",
+  "hakem_effort": "medium"
+ },
+ "ayarlar": {
+  "max_per_source": 2,
+  "min_score": 0.6,
+  "select_top_n": 3,
+  "max_audit_rounds": 2
+ },
+ "ozet": {
+  "merdiven": {
+   "cagri": 17,
+   "input_tokens": 100379,
+   "output_tokens": 19573,
+   "maliyet": 0.22157590000000002,
+   "sure_sn": 103.68663679999997
+  },
+  "hakem": {
+   "cagri": 2,
+   "input_tokens": 27598,
+   "output_tokens": 2120,
+   "maliyet": 0.15279199999999998,
+   "sure_sn": 0.0
+  }
+ },
+ "yollar": {
+  "merdiven": {
+   "taslak": 2,
+   "alinti": {
+    "iddia": 5,
+    "kaynakli": 4,
+    "alinti_bulunan": 4,
+    "alinti_bulunamayan": 0,
+    "birincil_ihlali": 0
+   },
+   "hakem": {
+    "denetlenen": 2,
+    "temiz": 2,
+    "destekleniyor": 4,
+    "kismen": 1,
+    "desteklenmiyor": 0,
+    "desteksiz_ifade": 0
+   }
+  }
+ },
+ "bilgi": {
+  "merdiven": {
+   "secilen": [
+    28,
+    13,
+    14
+   ],
+   "bekci_reddi": 0,
+   "tavan": false,
+   "okunan_sayfa": 3
+  }
+ },
+ "notlar": [
+  "Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli.",
+  "Naif yol yeniden koşturulmadı; naif sütunu ve önceki merdiven sütunu `2026-11-29-sonnet-5-5` ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; hakem kararları farklı koşulardan.",
+  "Bu koşudaki ayarlar: kaynak başına en fazla 2 haber; yazar prompt'unda kaynaklı mod için 'dolgu ayrıntı yazma' kuralı. Önceki naif koşu bu kuralı görmedi."
+ ],
+ "karsilastirma": {
+  "onceki": "2026-11-29-sonnet-5-5"
+ }
+}

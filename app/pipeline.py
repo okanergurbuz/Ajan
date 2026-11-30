@@ -53,7 +53,7 @@ def run_pipeline(*, settings: Settings, repo: Repo, sources, fetch_feed: Callabl
         return ozet
 
     log("3) Seçim (betik)")
-    secilen = select_top(repo=repo, n=secim, min_score=settings.min_score,
+    secilen = select_top(repo=repo, n=secim, min_score=settings.min_score, max_per_source=settings.max_per_source,
                          max_age_days=settings.news_max_age_days)
     for h in secilen:
         log(f"   • #{h['id']} {h['score']:.2f} · {h['source']} · {h['title'][:80]}")
