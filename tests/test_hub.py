@@ -139,6 +139,37 @@ def test_diger_ekranlar_acilir(kuru_db):
     assert "Zamanlayıcı henüz çalışmadı" in metinler(at)
 
 
+def test_kaynaksiz_iddia_karti_cokertmez(kuru_db):
+    # ⛔ doğrulanamadı iddiasında kaynak null olabilir (v0 taslakları); kart yine açılmalı
+    import json
+    r = Repo(kuru_db[0])
+    p = r.get_post(kuru_db[1][0])
+    d = json.loads(p["payload_json"])
+    d["iddialar"].append({"metin": "Kaynağı olmayan iddia.", "etiket": "dogrulanamadi", "kaynak": None, "alinti": None})
+    r.update_post(p["id"], payload_json=json.dumps(d, ensure_ascii=False))
+    r.close()
+    at = ac()
+    assert not at.exception and "Kaynağı olmayan iddia." in metinler(at)
+
+
+def test_eski_denemeler_ekrani_ve_geri_alma(kuru_db):
+    yol, (a, b) = kuru_db
+    r = Repo(yol)
+    r.set_aside([a], "gerçek kullanımdan önceki deneme")
+    r.close()
+    at = ac()
+    assert not at.exception and "1 eski deneme taslağı" in metinler(at)
+    assert not any(b_.key == f"onay_{a}" for b_ in at.button) and any(b_.key == f"onay_{b}" for b_ in at.button)
+    at.sidebar.radio(key="sayfa").set_value("Eski denemeler").run()
+    assert not at.exception and len(at.expander) == 1 and f"#{a}" in at.expander[0].label
+    assert "gerçek kullanımdan önceki deneme" in metinler(at)
+    assert not any(b_.key.startswith(("onay_", "ret_")) for b_ in at.button if b_.key)   # burada karar yok
+    at.button(key=f"geri_{a}").click().run()
+    assert not at.exception and "Ayrılan taslak yok" in "\n".join(i.value for i in at.info)
+    at.sidebar.radio(key="sayfa").set_value("Taslaklar").run()
+    assert any(b_.key == f"onay_{a}" for b_ in at.button)
+
+
 def test_son_zamanlanmis_kosu_ozeti(kuru_db):
     r = Repo(kuru_db[0])
     sid = r.start_schedule_run()

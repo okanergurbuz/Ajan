@@ -379,9 +379,51 @@ class Repo:
             f"ORDER BY COALESCE(shared_at, approved_at, p.created_at) DESC, p.id DESC",
             statuses).fetchall()
 
-    def list_posts(self, limit: int = 10, status: str | None = None) -> list[sqlite3.Row]:
+    def list_posts(self, limit: int = 10, status: str | None = None,
+                   include_set_aside: bool = False) -> list[sqlite3.Row]:
+        """Ayrılan (eski deneme) taslaklar varsayılan olarak listede yok; bkz. list_set_aside."""
+        kosul, deger = [], []
         if status:
-            return self.conn.execute(
-                "SELECT * FROM posts WHERE status = ? ORDER BY id DESC LIMIT ?", (status, limit)
-            ).fetchall()
-        return self.conn.execute("SELECT * FROM posts ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+            kosul.append("status = ?")
+            deger.append(status)
+        if not include_set_aside:
+            kosul.append("id NOT IN (SELECT post_id FROM set_aside_posts)")
+        where = f"WHERE {' AND '.join(kosul)} " if kosul else ""
+        return self.conn.execute(f"SELECT * FROM posts {where}ORDER BY id DESC LIMIT ?", (*deger, limit)).fetchall()
+
+    # --- ayrılan (eski deneme) taslaklar ------------------------------------
+    def set_aside(self, post_ids: list[int], reason: str | None) -> list[int]:
+        """Yalnız 'taslak' durumundakileri ayırır; zaten ayrılmış olan değişmez. Dönüş: bu çağrıda ayrılanlar."""
+        yeni = []
+        with self.conn:
+            for pid in post_ids:
+                row = self.conn.execute("SELECT status FROM posts WHERE id = ?", (pid,)).fetchone()
+                if row is None or row["status"] != "taslak":
+                    continue
+                cur = self.conn.execute("INSERT OR IGNORE INTO set_aside_posts (post_id, created_at, reason) "
+                                        "VALUES (?, ?, ?)", (pid, now_iso(), reason))
+                if cur.rowcount:
+                    yeni.append(pid)
+        return yeni
+
+    def restore_set_aside(self, post_ids: list[int] | None = None) -> int:
+        """Ayırmayı geri alır (taslak İncelenecek'e döner). post_ids None ise hepsi. Dönüş: geri alınan sayı."""
+        with self.conn:
+            if post_ids is None:
+                return self.conn.execute("DELETE FROM set_aside_posts").rowcount
+            return sum(self.conn.execute("DELETE FROM set_aside_posts WHERE post_id = ?", (pid,)).rowcount
+                       for pid in post_ids)
+
+    def list_set_aside(self) -> list[sqlite3.Row]:
+        return self.conn.execute(
+            "SELECT p.*, s.created_at AS set_aside_at, s.reason AS set_aside_reason "
+            "FROM posts p JOIN set_aside_posts s ON s.post_id = p.id ORDER BY p.id DESC").fetchall()
+
+    def count_set_aside(self) -> int:
+        return self.conn.execute("SELECT COUNT(*) FROM set_aside_posts").fetchone()[0]
+
+    def drafts_created_before(self, before_iso: str) -> list[sqlite3.Row]:
+        """Bu andan önce üretilmiş, henüz karar verilmemiş ve ayrılmamış taslaklar."""
+        return self.conn.execute(
+            "SELECT * FROM posts WHERE status = 'taslak' AND created_at < ? "
+            "AND id NOT IN (SELECT post_id FROM set_aside_posts) ORDER BY id", (before_iso,)).fetchall()

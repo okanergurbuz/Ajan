@@ -32,6 +32,7 @@ Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsan�
 - `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, katman 3 Opus son kontrol; kararı betik verir; `audits` tablosu) ve `duzelt.py` (nokta düzeltme). Koşu başına en fazla 2 taslak (`WRITE_TOP_N`)
 - `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
 - `ui/hub.py` — Streamlit hub (yalnız localhost, model çağırmaz, paylaşım düğmesi YOK); iş mantığı `app/review.py` (onay/ret/düzenleme/paylaşıldı + metrikler, `reviews` tablosu); Arşiv ekranı `app/arsiv.py` (paylaşılanlar, elle girilen istatistik `post_stats`, CSV) ve `app/yedek.py` (SQLite yedeği, eski yedek silinmez)
+- `app/ayir.py` — gerçek kullanımdan önceki deneme taslaklarını ayırır (`set_aside_posts`; taslak silinmez, durumu değişmez; İncelenecek listesinden çıkar, hub'ın "Eski denemeler" ekranında görünür, geri alınabilir). 2026-12-02'de 28 Kasım'ın 22 taslağı ayrıldı
 - `app/zamanla.py` — zamanlanmış koşu: pipeline → yedek; son pipeline koşusundan 20 saat geçmediyse "atlandı"; özet `schedule_runs` tablosunda (hub "Maliyet ve koşular"), çıktı `data/zamanlayici.log`. `scripts/zamanlayici.ps1` Windows görevini kurar/kaldırır (pythonw, konsol yok)
 - `olc/` — v2b ölçümü: `naif.py` (tek ajan), `hakem.py` (kör Opus + betik alıntı ölçütü), `karsilastir.py`; `olc/veri/` git'e girmez (telifli kaynak metin)
 - `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — terminalden inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
@@ -43,6 +44,8 @@ python -m app.pipeline [--kuru] [--secim N] [--sadece-topla]   # v1 akışı
 python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız taslak
 python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
 streamlit run ui/hub.py                                        # hub: http://localhost:8501
+powershell -ExecutionPolicy Bypass -File scripts\hub.ps1 [-KisayolKur | -Kapat]   # hub'ı Edge uygulama penceresinde aç; masaüstü kısayolu "Content Hub" (kod değişince -Kapat ile durdur, yeniden aç)
+python -m app.ayir --once TARİH [--uygula] | --geri [--id N ...]  # eski deneme taslaklarını ayır (silmez; hub → Eski denemeler)
 python -m app.yedek [--kuru] [--hedef KLASÖR]                  # veritabanı yedeği (.env: YEDEK_KLASORU)
 python -m app.zamanla [--kuru] [--zorla]                       # zamanlanmış koşu (pipeline → yedek), log: data/zamanlayici.log
 powershell -ExecutionPolicy Bypass -File scripts\zamanlayici.ps1 -Kur | -Durum | -Kaldir   # Pzt/Çar/Cum 08:00

@@ -145,6 +145,14 @@ CREATE TABLE IF NOT EXISTS post_stats (
     note        TEXT
 );
 
+-- Ayrılan taslaklar: gerçek kullanımdan önceki denemeler. Taslak silinmez, durumu değişmez; yalnız
+-- İncelenecek listesinden çıkar ve hub'ın "Eski denemeler" ekranında görünür. Satırı kaldırmak geri almaktır.
+CREATE TABLE IF NOT EXISTS set_aside_posts (
+    post_id     INTEGER PRIMARY KEY REFERENCES posts(id),
+    created_at  TEXT    NOT NULL,              -- ayrıldığı an (UTC)
+    reason      TEXT
+);
+
 -- Zamanlanmış koşular (Windows Görev Zamanlayıcı → python -m app.zamanla). Taslak ve maliyet yalnız özettir:
 -- asıl harcama agent_runs'ta kayıtlı; bütçe hesabı bu tabloyu saymaz.
 CREATE TABLE IF NOT EXISTS schedule_runs (

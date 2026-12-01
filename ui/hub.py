@@ -62,7 +62,7 @@ def yan_bilgi(repo: Repo, row, data: dict) -> None:
             alt = []
             if i.get("alinti"):
                 alt.append(f"“{md(i['alinti'])}”")
-            if i.get("kaynak", "").startswith(("https://", "http://")):
+            if (i.get("kaynak") or "").startswith(("https://", "http://")):   # ⛔ iddiada kaynak null
                 alt.append(f"[kaynak]({i['kaynak']})")
             if alt:
                 st.caption(" · ".join(alt))
@@ -188,10 +188,43 @@ def taslaklar(repo: Repo, settings) -> None:
     st.title("Taslaklar")
     secim = st.radio("Durum", list(DURUMLAR), horizontal=True, key="durum", label_visibility="collapsed")
     rows = [r for r in repo.list_posts(limit=100, status=DURUMLAR[secim])]
+    ayrilan = repo.count_set_aside()
+    if ayrilan and DURUMLAR[secim] == "taslak":
+        st.caption(f"{ayrilan} eski deneme taslağı **Eski denemeler** ekranında; burada gösterilmiyor.")
     if not rows:
         st.info("Bu durumda taslak yok.")
     for row in rows:
         kart(repo, row)
+
+
+# --- Eski denemeler -------------------------------------------------------------
+
+def eski_denemeler(repo: Repo, settings) -> None:
+    st.title("Eski denemeler")
+    st.caption("Gerçek kullanımdan önceki deneme taslakları. Silinmedi: kayıtları, bekçi denemeleri ve maliyetleri "
+               "yerinde. İncelenecek listesinde ve metriklerde yoklar; burada onay/ret yapılmaz. "
+               "İstersen bir taslağı İncelenecek'e geri alabilirsin.")
+    rows = repo.list_set_aside()
+    if not rows:
+        st.info("Ayrılan taslak yok. Ayırmak için: `python -m app.ayir --once TARİH` (önce önizleme gösterir).")
+        return
+    st.markdown(f"**{len(rows)} taslak**")
+    for row in rows:
+        data = json.loads(row["payload_json"])
+        baslik = "şemaya uymayan çıktı" if "ham" in data else data.get("kanca", "")
+        with st.expander(f"#{row['id']} · {baslik}"):
+            st.caption(md(f"{row['format'] or '?'} · üretildi {row['created_at'][:16]} · ayrıldı "
+                          f"{row['set_aside_at'][:16]} · {row['set_aside_reason'] or ''}"))
+            if "ham" not in data:
+                sol, sag = st.columns([3, 2], gap="large")
+                with sol:
+                    icerik(data)
+                with sag:
+                    yan_bilgi(repo, row, data)
+            if st.button("↩ İncelenecek'e geri al", key=f"geri_{row['id']}"):
+                repo.restore_set_aside([row["id"]])
+                bildir(f"#{row['id']} İncelenecek listesine geri alındı.")
+                st.rerun()
 
 
 # --- Arşiv ------------------------------------------------------------------------
@@ -398,7 +431,8 @@ def main() -> None:
     st.set_page_config(page_title="Content Hub", page_icon="📝", layout="wide")
     st.sidebar.title("📝 Content Hub")
     mod = st.sidebar.radio("Veritabanı", ["Gerçek", "Kuru (deneme)"], key="db")
-    sayfa = st.sidebar.radio("Ekran", ["Taslaklar", "Arşiv", "Haberler", "Maliyet ve koşular"], key="sayfa")
+    sayfa = st.sidebar.radio("Ekran", ["Taslaklar", "Arşiv", "Haberler", "Maliyet ve koşular", "Eski denemeler"],
+                             key="sayfa")
     st.sidebar.divider()
     st.sidebar.caption("Paylaşım düğmesi yok: gönderiyi Instagram'da sen paylaşırsın, sonra burada işaretlersin. "
                        "Hub model çağırmaz.")
@@ -415,7 +449,7 @@ def main() -> None:
     repo = Repo(settings.db_path)
     try:
         {"Taslaklar": taslaklar, "Arşiv": arsiv, "Haberler": haberler,
-         "Maliyet ve koşular": maliyet}[sayfa](repo, settings)
+         "Maliyet ve koşular": maliyet, "Eski denemeler": eski_denemeler}[sayfa](repo, settings)
     finally:
         repo.close()
 
