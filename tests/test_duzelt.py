@@ -132,16 +132,17 @@ class SonDenetci:
                                      "desteksiz_ifadeler": bulgu, "ozet": "son"}), 900, 120, "end_turn")
 
 
-def carousel_postu(repo):
-    return next(p for p in repo.list_posts(status="taslak") if p["format"] == "carousel")
+def ilk_post(repo):
+    return repo.list_posts(status="taslak")[-1]   # liste yeniden eskiye sıralı
 
 
 def test_son_kontrol_bulgusu_nokta_duzeltmeyle_giderilir(settings, repo):
+    # yalnız ilk taslağın son kontrol düzeltmesine doğru yanıt var; ikincisi DryClient'a düşer
     yazar = SiraliYazar([cikti(("slayt 1 metin", ISARETLI, "Üç alışkanlık.")).model_dump_json()])
     son = SonDenetci()
     ozet = calistir(settings, repo, writer_client=yazar, final_checker_client=son)
     assert ozet["yazim"].produced == 2 and son.cagri == 2          # her kabul edilen taslağa bir kez
-    p = carousel_postu(repo)
+    p = ilk_post(repo)
     assert ISARETLI not in p["payload_json"] and "bulgular nokta düzeltmeyle giderildi" in p["note"]
     assert not any(n.startswith("⚠") for n in p["note"].split("; "))
     assert [(a["layer"], a["verdict"]) for a in repo.audits_for_post(p["id"])] == [(2, "kabul"), (3, "red"), (2, "kabul")]
@@ -150,7 +151,7 @@ def test_son_kontrol_bulgusu_nokta_duzeltmeyle_giderilir(settings, repo):
 def test_son_kontrol_cozulemezse_reddetmez_insana_uyari_birakir(settings, repo):
     son = SonDenetci()  # DryClient yalnız kancayı düzeltir: işaretli ifade yerinde kalır
     calistir(settings, repo, final_checker_client=son)
-    p = carousel_postu(repo)
+    p = ilk_post(repo)
     assert p["status"] == "taslak" and ISARETLI in p["payload_json"]
     assert "⚠ son kontrol bulgusu (düzeltmeden sonra hâlâ duruyor)" in p["note"]
 
@@ -158,6 +159,21 @@ def test_son_kontrol_cozulemezse_reddetmez_insana_uyari_birakir(settings, repo):
 def test_son_kontrol_yoksa_atlandi_notu(settings, repo):
     calistir(settings, repo, final_checker_client=None)
     assert all("⚠ son kontrol yapılmadı" in p["note"] for p in repo.list_posts(status="taslak"))
+
+
+def test_varsayilan_yalniz_carousel_reel_insan_acinca(settings, repo):
+    from app.config import AKTIF_FORMATLAR
+    from app.generate import aktif_formatlar
+    assert AKTIF_FORMATLAR == ("carousel",)
+    calistir(settings, repo)
+    assert {p["format"] for p in repo.list_posts(limit=10)} == {"carousel"}
+    with pytest.raises(ValueError, match="AKTIF_FORMATLAR"):
+        aktif_formatlar(replace(settings, formats=("video",)))
+
+
+def test_reel_acilinca_sirayla_doner(settings, repo):
+    calistir(replace(settings, formats=("carousel", "reel")), repo)
+    assert [p["format"] for p in reversed(repo.list_posts(limit=10))] == ["carousel", "reel"]
 
 
 def test_kosu_basina_taslak_siniri(settings, repo):

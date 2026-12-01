@@ -32,8 +32,14 @@ from app.schemas import (FORMATLAR, SUTUNLAR, ArastirmaSonucu, PostDraft, parse_
 
 AGENT = "yazar-v0"
 AGENT_KAYNAKLI = "yazar-v1"
-FORMAT_SIRASI = ("carousel", "reel", "carousel", "tek-gorsel", "carousel")
-KAYNAKLI_FORMAT_SIRASI = ("carousel", "reel", "carousel")
+
+
+def aktif_formatlar(settings: Settings) -> list[str]:
+    """Otomatik üretimin formatları (config: AKTIF_FORMATLAR). Reel gibi formatlar insan açana kadar üretilmez."""
+    bilinmeyen = [f for f in settings.formats if f not in FORMATLAR]
+    if not settings.formats or bilinmeyen:
+        raise ValueError(f"AKTIF_FORMATLAR geçersiz: {settings.formats} (seçenekler: {', '.join(FORMATLAR)})")
+    return list(settings.formats)
 
 
 def build_user_message(sutun: str, fmt: str, onceki_kancalar: list[str]) -> str:
@@ -104,7 +110,7 @@ def _generate_one(*, client: LLMClient, system: str, user: str, fmt: str, sutun:
 def run_generation(*, settings: Settings, client: LLMClient, repo: Repo, sutun: str, adet: int,
                    formats: list[str] | None = None, dry: bool,
                    log: Callable[[str], None] = print) -> RunReport:
-    formats = list(formats) if formats else list(FORMAT_SIRASI)
+    formats = list(formats) if formats else aktif_formatlar(settings)
     system = load_prompt("writer")
 
     guard = new_guard(settings, repo)
@@ -286,7 +292,8 @@ def write_from_research(*, settings: Settings, client: LLMClient, repo: Repo, gu
             log(f"   ➖ haber #{haber['id']} yazılmadı (koşu başına en fazla {settings.write_top_n} taslak)")
         items = items[:settings.write_top_n]
     system = load_prompt("writer")
-    formats = [KAYNAKLI_FORMAT_SIRASI[i % len(KAYNAKLI_FORMAT_SIRASI)] for i in range(len(items))]
+    sira = aktif_formatlar(settings)
+    formats = [sira[i % len(sira)] for i in range(len(items))]
     mode = "kuru" if dry else "gercek"
     run_id = repo.start_run(mode=mode, agent=AGENT_KAYNAKLI, model=settings.model_name,
                             params={"haberler": [h["id"] for h, _ in items], "formatlar": formats,
@@ -433,7 +440,7 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="python -m app.generate", description=__doc__.splitlines()[0])
     p.add_argument("--sutun", choices=SUTUNLAR, default="ai-araclari")
     p.add_argument("--adet", type=int, default=5)
-    p.add_argument("--format", choices=FORMATLAR, help="Tüm taslaklar bu formatta olsun (varsayılan: karışık)")
+    p.add_argument("--format", choices=FORMATLAR, help="Tüm taslaklar bu formatta olsun (varsayılan: config'deki AKTIF_FORMATLAR)")
     p.add_argument("--kuru", action="store_true", help="Model çağırmadan akışı göster (ayrı veritabanı: data/kuru.db)")
     args = p.parse_args(argv)
 

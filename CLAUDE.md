@@ -50,7 +50,7 @@ pytest                                                         # testler API ça
 ```
 
 ## Mevcut aşama: v2 kalite (çalışıyor)
-v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). v2e (nicelik kuralı) ölçüldü; hub'da Arşiv ekranı tamam. v2f (nokta düzeltme + Opus son kontrol + koşu başına 2 taslak) yazıldı, ölçümü bekliyor. Sırada: v2f ölçümü, v2 kapanış notu, zamanlayıcı (haftada 3–4 gönderi) → gerçek kullanım. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme.
+v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). v2e (nicelik kuralı) ölçüldü; hub'da Arşiv ekranı tamam. v2f (nokta düzeltme + Opus son kontrol + koşu başına 2 taslak) ölçüldü (2026-12-02: iki taslak da ilk turda temiz, taslak başına 0,138 $; nokta düzeltme gerçek veride henüz çalışmadı). Sırada: v2f kör puanları, v2 kapanış notu, zamanlayıcı (haftada 3–4 gönderi) → gerçek kullanım. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme. Bekleme listesi (mevcut aşama bitince): slayt basıcı (onaylı carousel metnini insanın şablonuna basıp PNG üreten betik, 0 token), "liste / araç derlemesi" içerik türü (listeyi ve kişisel cümleleri Okan verir; fiyat/özellik yalnız resmî sayfadan, alıntılı), öneri defteri (ANAYASA §7 madde 11, 12, 14: ajan gerekçesiyle kaynak ve kural önerisi yazar; uygulama yalnız Okan'ın onayıyla).
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
@@ -61,9 +61,13 @@ v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (m
 - Web araması yok: ajan yalnız haberin kendi alan adındaki sayfaları okur (izin listesi).
 - Arayüz: **Streamlit hub** (2026-11-29). Pipeline hub'dan değil terminalden çalıştırılır.
 - Niş (Okan, 2026-11-30): **teknolojiyi takip eden ve onu gerçekten işine katmak isteyenler; öğrenciler de dahil.** Ton samimi, reklamsız. Prompt'lara v2d'de uygulandı.
+- Hacim ve format (Okan, 2026-12-01): haftada 3–4 gönderi, **doğruluk en önemlisi**. İlk etapta seslendirme yok → **yalnız carousel** (`config.AKTIF_FORMATLAR`); reel ve tek görsel hazır bekliyor, Okan açana kadar üretilmez.
+
+- `ANAYASA.md` (Okan, 2026-12-01, soru–cevapla kendi cümleleri): hesabın amacı, son söz, emin olunmayan bilgi, ton, bütçe, ajanların karar sınırları. Kodla çelişen bir şey yazmadan önce oraya bak.
 
 ## Açık kararlar
-- `ANAYASA.md` metni (proje sahibi yazacak)
+- `ANAYASA.md` §4 "Asla paylaşılmayacaklar" henüz boş (Okan dolduracak)
+- Zamanlayıcı: pazartesi, çarşamba, cuma, pazar; saat önerisi 08:00 + kaçırılırsa açılışta çalış (Okan teyit edecek)
 
 ## Başarı ölçütleri
 Onay oranı ↑, onaylanan taslakta düzenleme ↓, onaylı gönderi başına maliyet, haftalık hazırlık süresi, naif vs merdiven ölçümü.

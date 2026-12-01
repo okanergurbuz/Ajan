@@ -46,6 +46,12 @@ CHECKER_MAX_TOKENS = 4000    # denetçi çıktısı (görünmeyen düşünme dah
 CHECKER_EFFORT = "medium"
 AUDIT_SOURCE_MAX_CHARS = 24_000  # denetçiye verilen kaynak metnin toplam üst sınırı
 
+# --- Formatlar (insanın) -----------------------------------------------------
+# Otomatik üretilen taslakların formatları, sırayla dönerek. Seçenekler: carousel, reel, tek-gorsel.
+# Okan (2026-12-01): ilk etapta seslendirme yok → yalnız carousel. Reel ve tek görsel hazır bekliyor
+# (şema, yazar prompt'u, bekçi, hub); aktif etmek için listeye ekle, ör. ("carousel", "reel").
+AKTIF_FORMATLAR = ("carousel",)
+
 # --- v2f son kontrol ve hacim (insanın) -------------------------------------
 FINAL_CHECKER_EFFORT = "medium"  # son kontrol modeli (.env: FINAL_CHECKER_MODEL, ör. claude-opus-5-5)
 WRITE_TOP_N = 2              # araştırmanın 'değer' dediklerinden koşu başına en fazla yazılan taslak
@@ -102,6 +108,7 @@ class Settings:
     final_checker_price_output_per_mtok: float | None = None
     final_checker_effort: str = FINAL_CHECKER_EFFORT
     write_top_n: int = WRITE_TOP_N
+    formats: tuple[str, ...] = AKTIF_FORMATLAR
     # Arşiv ve yedek
     backup_dir: Path | None = None      # None → data/yedek (veritabanıyla aynı disk)
     backup_warn_days: int = BACKUP_WARN_DAYS

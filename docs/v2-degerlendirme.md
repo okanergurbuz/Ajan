@@ -177,7 +177,7 @@ Aynı 36 haberlik snapshot ve sayfa önbelleği, `--sadece-merdiven --onceki 202
 - **Naif yolla:** taslak başına 0,149 $'a karşı 0,065 $ (2,3×). Hakemde benzer: merdiven 2/3 temiz, 2 desteksiz ifade, 1 kısmen; naif 2/3 temiz, 3 desteksiz ifade, 2 kısmen. Merdiven bu veride ucuz değil ve doğrulukta açık fark yok; farkı tavanlar, kayıt, kaynak zorunluluğu ve haber seçimi.
 - **Gerçek kullanım için uyarı:** günde bir koşu ~0,45 $ tutarsa ay ~13,5 $ eder; aylık 10 $ tavanı ayın 22. gününde durdurur. Gerçek kullanımdan önce düzeltme turlarının maliyeti düşürülmeli ya da koşu sıklığı/taslak sayısı azaltılmalı.
 
-## v2f — nokta düzeltme + Opus son kontrol + koşu başına 2 taslak (yazıldı 2026-12-01, ölçüm bekliyor)
+## v2f — nokta düzeltme + Opus son kontrol + koşu başına 2 taslak (yazıldı 2026-12-01, ölçüldü 2026-12-02)
 Okan'ın önceliği (2026-12-01): haftada 3–4 gönderi, **doğruluk en önemlisi**, olabildiğince ucuz. Bu hacimde bütçe darboğaz değil; para doğruluğa harcanabilir.
 
 - **Nokta düzeltme** (`app/duzelt.py`): bekçi red verince yazar taslağı baştan yazmaz; yalnız `{yer, eski, yeni}` listesi döndürür, betik eski parçayı taslakta birebir ve tek yerde bulursa yerleştirir. Bulamazsa hiçbir düzeltme yarım uygulanmaz; bir kez daha denenir, olmazsa eski yol (baştan yazım). Amaç: daha az çıktı token'ı ve düzeltilirken araya yeni hata girmemesi (v2e'de iki taslak ikinci turda yeni bir bulgudan red almıştı).
@@ -186,3 +186,41 @@ Okan'ın önceliği (2026-12-01): haftada 3–4 gönderi, **doğruluk en önemli
 - **Koşu başına en fazla 2 taslak** (`WRITE_TOP_N`): 3 haber araştırılır, değer bulunanlardan ilk 2'si yazılır; kalan "yazılmadı" notuyla elenir.
 - **Ölçüm notu:** son kontrol ve hakem aynı model (Opus); hakem artık merdiven için bağımsız değil. Bundan sonra doğruluğun asıl ölçüsü kör insan değerlendirmesi ve hub'daki onay/ret verisi.
 - Doğrulama: 134 test (nokta düzeltme yerleştirme kuralları, yeniden deneme, baştan yazıma düşme, son kontrolün giderilen/çözülemeyen bulgusu, hub uyarısı, taslak sınırı), kuru pipeline uçtan uca. Gerçek ölçüm (≈0,55 $) günlük tavan nedeniyle 2026-12-02'ye kaldı (bugün 0,662 $ harcandı).
+
+### Kör insan değerlendirmesi: v2d ve v2e (Okan, 2026-12-01)
+| Haber | v2d | v2e |
+| --- | --- | --- |
+| #14 Yapay Zeka Gündemi (carousel) | C · 4 | A · **5** |
+| #13 Android widget (reel) | F · **5** | B · 3 |
+| #28 WebBrain (carousel) | E · 4 | D · 4 |
+| Ortalama | 4,33 | 4,00 |
+
+- **İlk 5'ler geldi:** v2e'nin derleme carousel'i (A) ve v2d'nin widget reel'i (F).
+- **Aynı taslaklar iki kez puanlandı:** v2d'nin üç taslağı 2026-11-30'da da puanlanmıştı (widget 4, derleme 3–4, WebBrain 4); bugün 5, 4, 4. Puanlayıcı kayması yaklaşık +0,5 → küçük farklar anlamlı değil.
+- **Dikkat çeken tek fark — widget (#13):** v2e'nin reel'i 3, v2d'ninki 5. v2e metni nicelik kuralıyla daha temkinli ("uyuyor gibi görünüyor", "telefonuna henüz gelmemiş olabilir", "Bunu aklında tut") ama daha kopuk okunuyor; v2d'ninki akıcı ("Ama bir detay var…") ama hakeme göre iki kayması vardı ("çoğu", "uyuyor"). **Okan'ın gerekçesi: "çok bülten gibi geldi."** Yani sorun yalnız temkin dili değil: madde madde olgu sıralayan, haber okur gibi bir anlatım; okuyucunun durumuyla bağ kuran bir akış (F'deki "Ama bir detay var…") yok. Stil kuralı adayı: "olguları sıralama; okuyucuya tek bir şey anlat, temkini o akışın içinde ver." Tek veri noktası; gerçek kullanımda ret nedenleriyle ("ton") doğrulanacak, prompt değişikliği Okan'ın onayıyla. Reel artık üretilmiyor (format kararı), ama aynı dil carousel'de de çıkabilir.
+
+### Format kararı (Okan, 2026-12-01)
+İlk etapta seslendirme yapılmayacak; taslaklar doğrudan feed gönderisi olarak paylaşılabilmeli. Otomatik üretim **yalnız carousel** (`app/config.py` → `AKTIF_FORMATLAR = ("carousel",)`). Reel ve tek görsel için şema, yazar prompt'u, bekçi ve hub hazır duruyor; listeye eklenince sırayla dönerek üretilir (ör. `("carousel", "reel")`). v2f ölçümü bu ayarla yapılacak. Görseller (slayt tasarımı) şimdilik insanın işi; slayt metinlerini şablona basan bir betik (0 token) gerçek kullanımdan sonra değerlendirilecek.
+
+### v2f ölçümü (2026-12-02)
+Aynı 36 haberlik snapshot ve sayfa önbelleği, `--sadece-merdiven --onceki 2026-12-01-merdiven-v2e`, yalnız carousel. Merdiven 0,276 $ + hakem 0,122 $ = 0,397 $.
+
+| Aşama | v2e | v2f |
+| --- | --- | --- |
+| Sınıflayıcı | 5 çağrı · 0,005 $ | 4 çağrı · 0,004 $ |
+| Araştırma (3 haber) | 6 çağrı · 0,110 $ | 6 çağrı · 0,107 $ |
+| Yazar | 9 çağrı · 0,315 $ | 2 çağrı · 0,064 $ |
+| Bekçi (Haiku) | 8 çağrı · 0,017 $ | 2 çağrı · 0,004 $ |
+| Son kontrol (Opus) | — | 2 çağrı · 0,098 $ |
+| Taslak | 3 (2 carousel, 1 reel) | 2 carousel |
+| Taslak başına | 0,149 $ | 0,138 $ |
+| Hakem: temiz taslak | 2/3 | 2/2 (7/7 iddia destekleniyor) |
+
+#### Okuma
+- **Bu koşuda hiçbir taslak red almadı.** İki taslak da bekçiden ilk turda, Opus son kontrolden bulgusuz geçti; hakem de ikisini temiz buldu. Yani **nokta düzeltme gerçek veride hiç çalışmadı**: maliyete etkisi ölçülmedi, yalnız testlerle doğrulandı. Gerçek kullanımda `llm_calls` tablosundaki `duzeltme` satırlarıyla izlenecek.
+- **Aynı haber, farklı yol:** WebBrain (#28) v2e'de bekçiden iki kez red almıştı, bu kez ilk turda kabul. Yazar prompt'u değişmedi, bekçinin yalnız yer etiketleri değişti; fark büyük ölçüde model çıktısının koşudan koşuya değişmesi. Tek koşudan "yazar iyileşti" sonucu çıkmaz.
+- **Son kontrol pahalı kalem:** taslak başına ~0,049 $, merdivenin %35'i; taslak başına yazardan (~0,032 $) pahalı. Okan'ın önceliği doğruluk olduğu için bilinçli bir harcama. Bu koşuda bulgu çıkarmadı; değeri, v2e'deki "çoğu widget" gibi bekçinin kaçırdığını yakaladığı koşularda görülecek. Hakem de Opus olduğundan "2/2 temiz" bağımsız bir doğrulama değil.
+- **Araştırmacı derlemeyi bu kez eledi:** v2e'de Okan'dan 5 alan Yapay Zeka Gündemi #70 (#14) bu koşuda "değmez" dendi: tek odak yok, her başlık ikincil kaynaktan özetlenmiş. Aynı sayfa, aynı prompt, farklı karar. Gerekçe doğruluk önceliğiyle tutarlı, ama Okan'ın beğendiği türü kaçırıyor. Bunun düzgün yeri bekleme listesindeki "liste / araç derlemesi" türü; şimdilik değişiklik yok.
+- **Bütçe:** koşu 0,276 $, koşu tavanının (0,50 $) yarısı. Gerçek kullanımda sınıflayıcı taze haberle çalışır ve düzeltme turu çıkabilir; koşu başına 0,30–0,40 $ varsayımıyla haftada 4 koşu ayda ~5–7 $ eder, 10 $ tavanının altında. v2e'deki "ayın 22'sinde durur" uyarısı bu hacimle kalktı.
+- **Naif yolla:** taslak başına 0,138 $'a karşı 0,065 $ (2,1×). Merdiven hâlâ ucuz değil; farkı doğruluk katmanları (betik alıntı denetimi, bekçi, Opus son kontrol), tavanlar ve kayıt. Dürüst okuması v2 kapanış notunda.
+- Kör insan değerlendirmesi: `olc/SONUC.md` → 2026-12-02 bölümü (5 taslak: v2e'nin 3'ü, kayma kontrolü için yeniden, ve v2f'nin 2'si).

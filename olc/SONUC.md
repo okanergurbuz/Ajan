@@ -424,7 +424,7 @@ Sen en çok hangisini merak ettin? 👇
 
 #yapayzeka #teknoloji #claude #chatgpt #anthropic #openai #haber
 
-Puan (1–5): ___
+Puan (1–5): 5
 
 #### Taslak B
 
@@ -447,7 +447,7 @@ Sen ilk hangi widget'ı yaptırırdın?
 
 #yapayzeka #android #gemini #pixel #teknoloji #widget
 
-Puan (1–5): ___
+Puan (1–5): 3
 
 #### Taslak C
 
@@ -468,6 +468,179 @@ Bu hafta üç başlık öne çıktı: ChatGPT'de planlanan ortak limit, Claude i
 Sen bu başlıklardan hangisini ilk deneyeceksin?
 
 #yapayzeka #teknoloji #chatgpt #claude #openai #anthropic
+
+Puan (1–5): 4
+
+#### Taslak D
+
+**Tarayıcında PDF okuyan açık kaynaklı bir yapay zekâ ajanı denemek ister misin?**
+*carousel*
+
+1. **Kendi modelinle çalışan bir tarayıcı ajanı** — Açık sayfayı ya da PDF'i okuyup sorularını yanıtlayan bir tarayıcı eklentisi var: WebBrain. Kendi API anahtarını ya da yerel modelini kullanabiliyorsun.
+2. **WebBrain nedir?** — Açık kaynaklı ve model bağımsız bir tarayıcı içi yapay zekâ ajanı (AI agent). Chrome, Firefox ve Edge'de çalışıyor. Haberde geliştiricisi olarak Emre Sokullu anılıyor.
+3. **Ne işine yarar?** — Açık web sayfalarını ve PDF'leri okuyup içerik hakkındaki sorulara yanıt veriyor. Uzun bir makalede ya da rapor PDF'inde aradığını sorarak bulmayı deneyebilirsin.
+4. **Ücret konusunda haber ne diyor?** — Kendi API anahtarını ya da yerel bir modeli kullanırsan WebBrain'e ayrıca ücret ödemiyorsun. Modelin kendi koşullarını ayrıca kontrol etmeyi unutma.
+5. **Yerel model istersen** — Yerel modeller llama.cpp, Ollama ve LM Studio gibi araçlarla çalıştırılabiliyor. Hangisinin sana uyduğunu denemeden bilemeyiz, küçük bir PDF ile başla.
+6. **İlk deneme için küçük bir plan** — 1) Eklentiyi kur. 2) Kendi anahtarını ya da yerel modelini bağla. 3) Bir PDF aç, içinden bir şey sor. 4) Cevabı PDF'te kontrol et.
+7. **Kaydet, sonra dene** — Sen önce hangisini denerdin: PDF özeti mi, form doldurma mı? Yoruma yaz, bir sonraki gönderiyi ona göre seçelim.
+
+Her PDF'i baştan sona okumaya vaktin yok mu? Tarayıcının içinde çalışan açık kaynaklı bir ajan var: WebBrain. Kendi API anahtarını ya da yerel modelini bağlayarak kullanabiliyorsun.  
+  
+İlk denemeni küçük bir PDF'le yap ve cevabı kaynakla karşılaştır.  
+  
+📌 Denemek istersen kaydet.
+
+#yapayzeka #webbrain #açıkkaynak #tarayıcı #ollama #verimlilik
+
+Puan (1–5): 4
+
+#### Taslak E
+
+**40 sayfalık PDF'i okumadan önce tarayıcındaki yapay zekâya sor**
+*carousel*
+
+1. **Uzun PDF'i görünce sekmeyi kapatanlardan mısın?** — Tarayıcının içinde çalışan açık kaynaklı bir yapay zekâ ajanı var: WebBrain. Ne işe yarayabileceğini göstereyim.
+2. **Açık sayfayı ve PDF'i okuyor** — Chrome, Firefox ve Edge'de çalışıyor. Açık web sayfalarını ve PDF dosyalarını okuyup içerik hakkındaki sorularını yanıtlıyor.
+3. **Önce kendi sorunu belirle** — PDF'i açmadan şunu yaz: 'Bu belgeden ne öğrenmem gerekiyor?' Aradığın şey net olunca yanıtı da daha rahat kontrol edersin.
+4. **Modeli sen seçiyorsun** — Kendi API anahtarını kullanabilirsin. Yerel model istersen llama.cpp, Ollama ve LM Studio gibi araçlar da kullanılabiliyor.
+5. **Ücret nasıl işliyor?** — Açık kaynaklı yazılım ücretsiz. Kendi API anahtarını ya da yerel modelini kullanırsan ayrıca ücret ödemiyorsun. Model kurmak istemeyenler için ücretli Compass hizmeti var.
+6. **Cevabı kaynağıyla karşılaştır** — Aldığın özeti, PDF'teki ilgili bölümle kıyasla. Önemli bir karar ya da ödev için son kontrol sende.
+7. **Kaydet, uzun belge geldiğinde lazım olur** — Şu an önünde bekleyen en uzun PDF ya da en kalabalık sekme grubu hangisi? Yoruma yaz.
+
+Uzun bir PDF'i ya da on tane açık sekmeyi görünce ne yapıyorsun? WebBrain, tarayıcının içinde açık sayfaları ve PDF'leri okuyup sorularını yanıtlayan, açık kaynaklı bir yapay zekâ ajanı.  
+  
+Kendi API anahtarını ya da yerel modelini kullanırsan ayrıca ücret ödemiyorsun. Yine de aldığın özeti kaynakla kıyaslamayı unutma.  
+  
+📌 Uzun belge geldiğinde lazım olur, kaydet.
+
+#yapayzeka #chrome #açıkkaynak #verimlilik #teknoloji #öğrenci
+
+Puan (1–5): 4
+
+#### Taslak F
+
+**Ana ekranına kendi widget'ını yaptırmadan önce şunu bil**
+*reel*
+
+- Sahne 1 (4 sn) · ekranda: Kendi widget'ını yapay zekâya yaptırmak? · ses: Ana ekranına istediğin widget'ı yapay zekâya yaptırabilsen ne yapardın?
+- Sahne 2 (6 sn) · ekranda: Create My Widget: Android'de beta · ses: Android'de Create My Widget diye bir özellik var. Yapay zekâyla özel widget üretmene izin veriyor. Beta aşamasında ve Pixel telefonlara yeni yeni geliyor.
+- Sahne 3 (7 sn) · ekranda: Çoğu widget = Gemini kısayolu · ses: Ama bir detay var. Üretilenlerin çoğu mini uygulama değil, Gemini'yi tetikleyen küçük komut kısayolları gibi çalışıyor.
+- Sahne 4 (7 sn) · ekranda: Geri sayım, takım skoru gibi şablonlar · ses: Yapabildiklerin belirli şablonlara uyuyor. Mesela tatile ya da takvimindeki bir etkinliğe geri sayım, favori takımının skoru.
+- Sahne 5 (7 sn) · ekranda: Gerçek zamanlı otobüs saati? Çalışmadı · ses: The Verge yazarının istediği gerçek zamanlı otobüs widget'ı ise çalışmadı. Anlık veri gereken işlerde beklentini düşük tut.
+- Sahne 6 (5 sn) · ekranda: Sen hangi widget'ı denerdin? · ses: Sen ilk olarak hangi widget'ı yaptırırdın? Yoruma yaz, kaydet.
+
+Ana ekranına yapay zekâyla widget yaptırmak kulağa çok iyi geliyor. Ama önce neyi yaptığını bil.  
+  
+The Verge'ün denemesine göre Create My Widget beta aşamasında ve üretilen widget'ların çoğu Gemini için küçük komut kısayolları gibi çalışıyor. Widget türleri belirli şablonlara uyuyor. Yazarın istediği gerçek zamanlı otobüs widget'ı ise çalışmadı.  
+  
+📌 Sen ana ekranına hangi widget'ı yaptırırdın? Yoruma yaz.
+
+#yapayzeka #android #gemini #pixel #teknoloji #widget
+
+Puan (1–5): 5
+
+<!-- olcum:2026-12-01-merdiven-v2e:bitis -->
+
+<!-- olcum:2026-12-02-merdiven-v2f:baslangic -->
+## 2026-12-02-merdiven-v2f
+
+**Tarih:** 2026-12-02 · **Girdi:** 36 haber (Webtekno 17, Webrazzi 11, TechCrunch AI 5, The Verge AI 2, Hugging Face Blog 1); yollar aynı sayfa önbelleğini kullandı.
+
+**Modeller:** merdiven — sınıflayıcı `claude-haiku-5-5`, araştırma + yazar `claude-sonnet-5-5` (effort low), bekçi `claude-haiku-5-5`, son kontrol `claude-opus-5-5` · naif — `claude-sonnet-5-5` (effort varsayılan) · hakem — `claude-opus-5-5` (effort medium, kör: her taslak ayrı çağrıda, yolu söylenmeden).
+
+| Ölçüt | Merdiven · 2026-12-01-merdiven-v2e | Merdiven · 2026-12-02-merdiven-v2f | Naif · 2026-11-29-sonnet-5-5 |
+| --- | --- | --- | --- |
+| Model çağrısı | 28 | 16 | 2 |
+| Girdi / çıktı token | 196,395 / 47,867 | 85,836 / 19,302 | 35,721 / 12,304 |
+| Maliyet | 0.4475 $ | 0.2757 $ | 0.1945 $ |
+| Süre | 233 sn | 113 sn | 81 sn |
+| Geçerli taslak | 3 | 2 | 3 |
+| Taslak başına maliyet | 0.1492 $ | 0.1378 $ | 0.0648 $ |
+| Okunan sayfa | 3 | 3 | 3 |
+| Kaynak gösterilen iddia (✅/🟡) | 11 | 7 | 22 |
+| …alıntısı okunan sayfada birebir bulunan (betik) | 11/11 | 7/7 | 22/22 |
+| Haber sitesinden “birincil” etiketi (betik) | 0 | 0 | 0 |
+| Hakem: desteklenmeyen iddia | 0 | 0 | 0 |
+| Hakem: kısmen desteklenen iddia | 1 | 0 | 2 |
+| Hakem: kaynakta olmayan gövde ifadesi | 2 | 0 | 3 |
+| Hakem: temiz taslak | 2/3 | 2/2 | 2/3 |
+
+**Oranlar:** naif / Merdiven · 2026-12-01-merdiven-v2e: toplam maliyet **0.4×**, taslak başına **0.4×**, süre **0.3×** · naif / Merdiven · 2026-12-02-merdiven-v2f: toplam maliyet **0.7×**, taslak başına **0.5×**, süre **0.7×** · Merdiven · 2026-12-02-merdiven-v2f / Merdiven · 2026-12-01-merdiven-v2e: toplam maliyet **0.6×**, taslak başına **0.9×**
+
+**Seçilen haberler:** Merdiven · 2026-12-01-merdiven-v2e [13, 14, 28] · Merdiven · 2026-12-02-merdiven-v2f [1, 14, 28] · Naif · 2026-11-29-sonnet-5-5 [13, 15, 28]. Bekçinin reddettiği taslak: Merdiven · 2026-12-01-merdiven-v2e 0 · Merdiven · 2026-12-02-merdiven-v2f 0.
+
+**Ölçüm notları:** Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli. Merdivenin son kontrolü ve hakem aynı model (`claude-opus-5-5`): hakem merdiven için bağımsız değil; doğruluğun asıl ölçüsü kör insan değerlendirmesi. Naif yol yeniden koşturulmadı; naif sütunu `2026-11-29-sonnet-5-5`, önceki merdiven sütunu `2026-12-01-merdiven-v2e` ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; hakem kararları farklı koşulardan. Naif sütunu o günkü prompt'larla üretildi; sonraki prompt değişikliklerini görmedi. Bu koşudaki ayarlar: kaynak başına en fazla 2 haber. Değişiklik: nokta düzeltme + Opus son kontrol + koşu başına 2 taslak + yalnız carousel.
+
+**Sınırlar:** az sayıda koşu ve tek haber kümesi (model çıktıları koşudan koşuya değişir) · hakem de Claude ailesinden · “temiz taslak” hakemin ölçütüdür, okunurluk ya da etkileşimi ölçmez.
+
+### Kör değerlendirme
+
+Taslakların hangi yoldan ya da koşudan geldiği yazılmadı. Her birine 1–5 puan ver ("kendi hesabımda en fazla küçük düzeltmeyle paylaşır mıydım?"); eşleştirme `olc/veri/2026-12-02-merdiven-v2f/anahtar.json` dosyasında (git'e girmez).
+
+#### Taslak A
+
+**Ana ekranına istediğin widget'ı yapay zekâya yaptırsan?**
+*reel*
+
+- Sahne 1 (4 sn) · ekranda: Widget'ı yapay zekâ yapsa? · ses: Ana ekranındaki widget'lardan sıkıldın mı? Peki onu yapay zekâya yaptırsan?
+- Sahne 2 (6 sn) · ekranda: Create My Widget (beta) · ses: Google'ın Create My Widget özelliği bunu yapıyor. Gemini Intelligence paketinin parçası ve beta aşamasında.
+- Sahne 3 (6 sn) · ekranda: Pixel'lere yeni yeni geliyor · ses: Pixel telefonlara yeni yeni gelmeye başlamış. Yani telefonuna henüz gelmemiş olabilir.
+- Sahne 4 (7 sn) · ekranda: Şablonlar: geri sayım, spor skoru · ses: Yapabileceklerin belirli şablonlara uyuyor gibi görünüyor. Geri sayım ve spor skoru bunlardan.
+- Sahne 5 (7 sn) · ekranda: Çoğu widget = istem kısayolu · ses: Birçok widget temelde Gemini'ye giden küçük istem kısayolları. Bunu aklında tut.
+- Sahne 6 (7 sn) · ekranda: Canlı otobüs saati? Olmadı. · ses: The Verge yazarının gerçek zamanlı otobüs widget'ı işe yaramadı. Canlı veri beklemeden dene.
+- Sahne 7 (4 sn) · ekranda: Sen ne yaptırırdın? · ses: Sen ilk olarak hangi widget'ı yaptırırdın? Yorumda yaz.
+
+Ana ekranını birkaç cümleyle kişiselleştirmek kulağa hoş geliyor. Google'ın Create My Widget özelliği beta aşamasında ve Pixel telefonlara yeni yeni geliyor. The Verge yazarının denemesinde gerçek zamanlı otobüs widget'ı işe yaramadı, o yüzden canlı veri beklememek iyi olur.  
+  
+🧩 Önce geri sayım gibi basit bir şey dene.  
+  
+Sen ilk hangi widget'ı yaptırırdın?
+
+#yapayzeka #android #gemini #pixel #teknoloji #widget
+
+Puan (1–5): ___
+
+#### Taslak B
+
+**Projeni bir yapay zekâ platformunda yapıyorsan, platform kapanırsa kodun nerede kalır?**
+*carousel*
+
+1. **Platform kapanırsa projen nerede?** — Bir vibe-coding aracında proje yapıyorsan bu soruyu şimdiden sormak iyi olur. Haberdeki örnek: Rocket.
+2. **Ne oldu?** — Hindistan merkezli Rocket, Lovable ve Replit'in rakibi olan platformunu 31 Aralık'ta kapatıyor. Kullanıcılardan kod ve verilerini o tarihe kadar indirmeleri isteniyor.
+3. **Şirket nedenini şöyle anlatıyor** — Şirket sözcüsüne göre kapanışın nedeni: CEO'nun sağlık sorunu sonrası yatırımcıların planlanan finansman turunu iptal etmesi.
+4. **Tartışmalı bir iddia da var** — Moneycontrol'e göre due diligence, gelir rakamlarında tutarsızlık buldu. Rocket bunu reddediyor. Biz yalnızca aktarıyoruz.
+5. **Sana düşen: yedek al** — Kodunu ve verini düzenli olarak kendi bilgisayarında ya da kendi hesabındaki bir depoda tut. Kapanış duyurusunu bekleme.
+6. **Kaydet, projeni kontrol et** — Şu an projelerin yalnızca bir platformda mı duruyor? Yoruma yaz.
+
+Bir platformda proje yapmak rahat. Ama platform kapanırsa? Rocket'in kapanış haberi bunu düşündürüyor.  
+  
+Şirket kullanıcılarına 31 Aralık'tan önce kod ve verilerini indirmelerini söyledi. Ders basit: projenin bir kopyası hep sende dursun.  
+  
+📌 Kaydet, projelerini yedeklerken lazım olur.
+
+#yapayzeka #teknoloji #vibecoding #yazılım #girişim #yedekleme
+
+Puan (1–5): ___
+
+#### Taslak C
+
+**Sayfa ve PDF'lerle boğuşurken tarayıcına bir asistan ekleyebilirsin**
+*carousel*
+
+1. **40 sekme, bir PDF, sıfır sabır?** — Okuman gereken sayfalar birikti mi? Tarayıcının içinde çalışan, ücretsiz ve açık kaynaklı bir yapay zekâ ajanı var: WebBrain. Kaydır, ne işine yarayacağına bak.
+2. **Açık sayfayı ve PDF'i okuyor** — Chrome, Firefox ve Edge üzerinde çalışıyor. Açık web sayfalarını ve PDF dosyalarını okuyup içerikle ilgili sorularını yanıtlıyor. Uzun bir metne girmeden önce ona soru sorabilirsin.
+3. **Modeli sen seçiyorsun** — Qwen, DeepSeek ve Gemma gibi açık modeller ya da OpenAI ve Anthropic modelleri seçilebiliyor. Yani tek bir sağlayıcıya bağlı kalmıyorsun.
+4. **İstersen kendi bilgisayarında çalışsın** — Yerel model için llama.cpp, Ollama ve LM Studio kullanılabiliyor. Verinin nereye gideceğini düşünüyorsan bu seçenek ilgini çekebilir.
+5. **Ücret konusu** — Açık kaynaklı yazılım ücretsiz. Model kurmak istemeyenler için ücretli Compass hizmeti de var. Kendi API anahtarını ya da yerel modelini kullanırsan ek ücret yok.
+6. **Önce küçük bir görevle dene** — Önemli bir işe koşmadan, [denemek istediğin bir sayfa ya da PDF] üzerinde bir soruyla başla. Cevabı kaynağıyla karşılaştır. Sen hangi sayfada deneyeceksin? Yorumlara yaz, kaydet.
+
+Sekmeler birikti, PDF uzun, vakit az. Böyle anlarda sayfayı senin yerine okuyup soruları yanıtlayan bir tarayıcı asistanı işe yarayabilir.  
+  
+WebBrain açık kaynaklı ve ücretsiz. Modeli sen seçiyorsun; istersen kendi bilgisayarındaki yerel bir modelle de çalıştırabiliyorsun.  
+  
+📌 Kaydet, bir sonraki uzun PDF'te dene.
+
+#yapayzeka #chrome #firefox #opensource #verimlilik #teknoloji
 
 Puan (1–5): ___
 
@@ -496,47 +669,23 @@ Puan (1–5): ___
 
 #### Taslak E
 
-**40 sayfalık PDF'i okumadan önce tarayıcındaki yapay zekâya sor**
+**Bu haftanın yapay zekâ haberlerinden 3'ü kullanımına dokunabilir**
 *carousel*
 
-1. **Uzun PDF'i görünce sekmeyi kapatanlardan mısın?** — Tarayıcının içinde çalışan açık kaynaklı bir yapay zekâ ajanı var: WebBrain. Ne işe yarayabileceğini göstereyim.
-2. **Açık sayfayı ve PDF'i okuyor** — Chrome, Firefox ve Edge'de çalışıyor. Açık web sayfalarını ve PDF dosyalarını okuyup içerik hakkındaki sorularını yanıtlıyor.
-3. **Önce kendi sorunu belirle** — PDF'i açmadan şunu yaz: 'Bu belgeden ne öğrenmem gerekiyor?' Aradığın şey net olunca yanıtı da daha rahat kontrol edersin.
-4. **Modeli sen seçiyorsun** — Kendi API anahtarını kullanabilirsin. Yerel model istersen llama.cpp, Ollama ve LM Studio gibi araçlar da kullanılabiliyor.
-5. **Ücret nasıl işliyor?** — Açık kaynaklı yazılım ücretsiz. Kendi API anahtarını ya da yerel modelini kullanırsan ayrıca ücret ödemiyorsun. Model kurmak istemeyenler için ücretli Compass hizmeti var.
-6. **Cevabı kaynağıyla karşılaştır** — Aldığın özeti, PDF'teki ilgili bölümle kıyasla. Önemli bir karar ya da ödev için son kontrol sende.
-7. **Kaydet, uzun belge geldiğinde lazım olur** — Şu an önünde bekleyen en uzun PDF ya da en kalabalık sekme grubu hangisi? Yoruma yaz.
+1. **Bu hafta 3 haber seni ilgilendirebilir** — Webrazzi'nin haftalık yapay zekâ derlemesinden, kendi kullanımına dokunabilecek 3 gelişmeyi seçtim. Kaydır.
+2. **1. Claude'da yaptığın araç uygulama olabilir** — Anthropic, Artifacts ile oluşturulan araçları Mac ve Windows'ta masaüstü uygulamasına dönüştüren Install as app özelliğini duyurdu. Araçlar ayrı pencerelerde açılan uygulamalara dönüşüyor.
+3. **2. ChatGPT limitin değişiyor** — OpenAI, Chat ve Work deneyimlerini ortak bir kullanım limitinde birleştiriyor. Yoğun kullanan bazı aboneler limitlerine daha erken ulaşabilir.
+4. **3. Matematik ispatı iddiası: temkinli ol** — Anthropic, bir Claude modelinin 1979'dan beri çözülemeyen Valiant varsayımına ispat ürettiğini duyurdu. Kaynağa göre sonuç henüz bağımsız matematikçiler tarafından kapsamlı biçimde doğrulanmadı.
+5. **Sen hangisini deneyeceksin?** — Kullanım limitini ne kadar zorluyorsun? Yoruma yaz, haberi sonra tekrar bakmak için kaydet.
 
-Uzun bir PDF'i ya da on tane açık sekmeyi görünce ne yapıyorsun? WebBrain, tarayıcının içinde açık sayfaları ve PDF'leri okuyup sorularını yanıtlayan, açık kaynaklı bir yapay zekâ ajanı.  
+Haftalık yapay zekâ haberleri birikince hepsini takip etmek zor. Kendi kullanımına dokunabilecek üç tanesini ayıkladım: Claude'da araç yapıp masaüstü uygulamasına çevirmek, ChatGPT'de ortak limit düzenlemesi ve henüz kapsamlı biçimde doğrulanmamış bir matematik ispatı iddiası.  
   
-Kendi API anahtarını ya da yerel modelini kullanırsan ayrıca ücret ödemiyorsun. Yine de aldığın özeti kaynakla kıyaslamayı unutma.  
+Kaynak: Webrazzi, Yapay Zeka Gündemi #70.  
   
-📌 Uzun belge geldiğinde lazım olur, kaydet.
+Sen en çok hangisini merak ettin? 👇
 
-#yapayzeka #chrome #açıkkaynak #verimlilik #teknoloji #öğrenci
+#yapayzeka #teknoloji #claude #chatgpt #anthropic #openai #haber
 
 Puan (1–5): ___
 
-#### Taslak F
-
-**Ana ekranına kendi widget'ını yaptırmadan önce şunu bil**
-*reel*
-
-- Sahne 1 (4 sn) · ekranda: Kendi widget'ını yapay zekâya yaptırmak? · ses: Ana ekranına istediğin widget'ı yapay zekâya yaptırabilsen ne yapardın?
-- Sahne 2 (6 sn) · ekranda: Create My Widget: Android'de beta · ses: Android'de Create My Widget diye bir özellik var. Yapay zekâyla özel widget üretmene izin veriyor. Beta aşamasında ve Pixel telefonlara yeni yeni geliyor.
-- Sahne 3 (7 sn) · ekranda: Çoğu widget = Gemini kısayolu · ses: Ama bir detay var. Üretilenlerin çoğu mini uygulama değil, Gemini'yi tetikleyen küçük komut kısayolları gibi çalışıyor.
-- Sahne 4 (7 sn) · ekranda: Geri sayım, takım skoru gibi şablonlar · ses: Yapabildiklerin belirli şablonlara uyuyor. Mesela tatile ya da takvimindeki bir etkinliğe geri sayım, favori takımının skoru.
-- Sahne 5 (7 sn) · ekranda: Gerçek zamanlı otobüs saati? Çalışmadı · ses: The Verge yazarının istediği gerçek zamanlı otobüs widget'ı ise çalışmadı. Anlık veri gereken işlerde beklentini düşük tut.
-- Sahne 6 (5 sn) · ekranda: Sen hangi widget'ı denerdin? · ses: Sen ilk olarak hangi widget'ı yaptırırdın? Yoruma yaz, kaydet.
-
-Ana ekranına yapay zekâyla widget yaptırmak kulağa çok iyi geliyor. Ama önce neyi yaptığını bil.  
-  
-The Verge'ün denemesine göre Create My Widget beta aşamasında ve üretilen widget'ların çoğu Gemini için küçük komut kısayolları gibi çalışıyor. Widget türleri belirli şablonlara uyuyor. Yazarın istediği gerçek zamanlı otobüs widget'ı ise çalışmadı.  
-  
-📌 Sen ana ekranına hangi widget'ı yaptırırdın? Yoruma yaz.
-
-#yapayzeka #android #gemini #pixel #teknoloji #widget
-
-Puan (1–5): ___
-
-<!-- olcum:2026-12-01-merdiven-v2e:bitis -->
+<!-- olcum:2026-12-02-merdiven-v2f:bitis -->

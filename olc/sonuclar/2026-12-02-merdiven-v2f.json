@@ -1,0 +1,93 @@
+{
+ "etiket": "2026-12-02-merdiven-v2f",
+ "tarih": "2026-12-02",
+ "kuru": false,
+ "girdi": {
+  "haber": 36,
+  "kaynaklar": {
+   "Webtekno": 17,
+   "Webrazzi": 11,
+   "TechCrunch AI": 5,
+   "The Verge AI": 2,
+   "Hugging Face Blog": 1
+  }
+ },
+ "modeller": {
+  "siniflayici": "claude-haiku-5-5",
+  "yazar": "claude-sonnet-5-5",
+  "yazar_effort": "low",
+  "bekci": "claude-haiku-5-5",
+  "son_kontrol": "claude-opus-5-5",
+  "naif": "claude-sonnet-5-5",
+  "naif_effort": "varsayılan",
+  "hakem": "claude-opus-5-5",
+  "hakem_effort": "medium"
+ },
+ "ayarlar": {
+  "max_per_source": 2,
+  "min_score": 0.6,
+  "select_top_n": 3,
+  "max_audit_rounds": 2,
+  "research_max_pages": 2,
+  "write_top_n": 2
+ },
+ "ozet": {
+  "merdiven": {
+   "cagri": 16,
+   "input_tokens": 85836,
+   "output_tokens": 19302,
+   "maliyet": 0.2756556,
+   "sure_sn": 112.67971050000051
+  },
+  "hakem": {
+   "cagri": 2,
+   "input_tokens": 20033,
+   "output_tokens": 2067,
+   "maliyet": 0.121472,
+   "sure_sn": 0.0
+  }
+ },
+ "yollar": {
+  "merdiven": {
+   "taslak": 2,
+   "alinti": {
+    "iddia": 7,
+    "kaynakli": 7,
+    "alinti_bulunan": 7,
+    "alinti_bulunamayan": 0,
+    "birincil_ihlali": 0
+   },
+   "hakem": {
+    "denetlenen": 2,
+    "temiz": 2,
+    "destekleniyor": 7,
+    "kismen": 0,
+    "desteklenmiyor": 0,
+    "desteksiz_ifade": 0
+   }
+  }
+ },
+ "bilgi": {
+  "merdiven": {
+   "secilen": [
+    28,
+    14,
+    1
+   ],
+   "bekci_reddi": 0,
+   "tavan": false,
+   "okunan_sayfa": 3
+  }
+ },
+ "notlar": [
+  "Ölçüm aşamalarında koşu tavanı günlük tavana eşitlendi; günlük ve aylık tavan aynen geçerli.",
+  "Merdivenin son kontrolü ve hakem aynı model (`claude-opus-5-5`): hakem merdiven için bağımsız değil; doğruluğun asıl ölçüsü kör insan değerlendirmesi.",
+  "Naif yol yeniden koşturulmadı; naif sütunu `2026-11-29-sonnet-5-5`, önceki merdiven sütunu `2026-12-01-merdiven-v2e` ölçümünden (aynı snapshot ve sayfa önbelleği). Önceki taslaklar yeniden hakeme sorulmadı; hakem kararları farklı koşulardan. Naif sütunu o günkü prompt'larla üretildi; sonraki prompt değişikliklerini görmedi.",
+  "Bu koşudaki ayarlar: kaynak başına en fazla 2 haber. Değişiklik: nokta düzeltme + Opus son kontrol + koşu başına 2 taslak + yalnız carousel."
+ ],
+ "karsilastirma": {
+  "onceki": "2026-12-01-merdiven-v2e",
+  "naif": "2026-11-29-sonnet-5-5",
+  "degisiklik": "nokta düzeltme + Opus son kontrol + koşu başına 2 taslak + yalnız carousel"
+ }
+}
