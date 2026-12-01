@@ -223,4 +223,16 @@ Aynı 36 haberlik snapshot ve sayfa önbelleği, `--sadece-merdiven --onceki 202
 - **Araştırmacı derlemeyi bu kez eledi:** v2e'de Okan'dan 5 alan Yapay Zeka Gündemi #70 (#14) bu koşuda "değmez" dendi: tek odak yok, her başlık ikincil kaynaktan özetlenmiş. Aynı sayfa, aynı prompt, farklı karar. Gerekçe doğruluk önceliğiyle tutarlı, ama Okan'ın beğendiği türü kaçırıyor. Bunun düzgün yeri bekleme listesindeki "liste / araç derlemesi" türü; şimdilik değişiklik yok.
 - **Bütçe:** koşu 0,276 $, koşu tavanının (0,50 $) yarısı. Gerçek kullanımda sınıflayıcı taze haberle çalışır ve düzeltme turu çıkabilir; koşu başına 0,30–0,40 $ varsayımıyla haftada 4 koşu ayda ~5–7 $ eder, 10 $ tavanının altında. v2e'deki "ayın 22'sinde durur" uyarısı bu hacimle kalktı.
 - **Naif yolla:** taslak başına 0,138 $'a karşı 0,065 $ (2,1×). Merdiven hâlâ ucuz değil; farkı doğruluk katmanları (betik alıntı denetimi, bekçi, Opus son kontrol), tavanlar ve kayıt. Dürüst okuması v2 kapanış notunda.
-- Kör insan değerlendirmesi: `olc/SONUC.md` → 2026-12-02 bölümü (5 taslak: v2e'nin 3'ü, kayma kontrolü için yeniden, ve v2f'nin 2'si).
+#### Kör insan değerlendirmesi: v2e ve v2f (Okan, 2026-12-02)
+| Taslak | Koşu | Haber | 2026-12-01 | 2026-12-02 |
+| --- | --- | --- | --- | --- |
+| A | v2e | #13 Android widget (reel) | 3 | **5** |
+| B | v2f | #1 Rocket kapanıyor (carousel) | — | **5** |
+| C | v2f | #28 WebBrain (carousel) | — | **5** |
+| D | v2e | #28 WebBrain (carousel) | 4 | **5** |
+| E | v2e | #14 Yapay Zeka Gündemi (carousel) | 5 | **5** |
+
+- **v2f'nin iki taslağı da 5:** "en fazla küçük düzeltmeyle paylaşırdım" çıtası geçildi.
+- **Puanlayıcı kayması büyük:** v2e'nin aynı üç taslağı dün 3, 4, 5 aldı, bugün 5, 5, 5 (ortalama 4,0 → 5,0). Önceki tekrarda kayma ~+0,5'ti; bu kez +1.
+- **"Bülten gibi" yorumu tekrarlanmadı:** dün 3 alan widget reel'i bugün 5 aldı. Stil kuralı adayı tek veri noktasıydı ve kendi tekrarında doğrulanmadı; prompt değişikliği yok. Gerçek kullanımda ret nedenleri ("ton") izlenecek.
+- **Ölçek tavana dayandı:** beş taslağın hepsi 5. Bu kör puan artık sürümleri birbirinden ayıramıyor. Bundan sonra kalite sinyali hub'dan gelecek: onay oranı, onaylanan taslaktaki düzenleme miktarı, ret nedenleri.

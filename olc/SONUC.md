@@ -598,7 +598,7 @@ Sen ilk hangi widget'ı yaptırırdın?
 
 #yapayzeka #android #gemini #pixel #teknoloji #widget
 
-Puan (1–5): ___
+Puan (1–5): __5_
 
 #### Taslak B
 
@@ -620,7 +620,7 @@ Bir platformda proje yapmak rahat. Ama platform kapanırsa? Rocket'in kapanış 
 
 #yapayzeka #teknoloji #vibecoding #yazılım #girişim #yedekleme
 
-Puan (1–5): ___
+Puan (1–5): _5__
 
 #### Taslak C
 
@@ -642,7 +642,7 @@ WebBrain açık kaynaklı ve ücretsiz. Modeli sen seçiyorsun; istersen kendi b
 
 #yapayzeka #chrome #firefox #opensource #verimlilik #teknoloji
 
-Puan (1–5): ___
+Puan (1–5): _5__
 
 #### Taslak D
 
@@ -665,7 +665,7 @@ Her PDF'i baştan sona okumaya vaktin yok mu? Tarayıcının içinde çalışan 
 
 #yapayzeka #webbrain #açıkkaynak #tarayıcı #ollama #verimlilik
 
-Puan (1–5): ___
+Puan (1–5): _5__
 
 #### Taslak E
 
@@ -686,6 +686,6 @@ Sen en çok hangisini merak ettin? 👇
 
 #yapayzeka #teknoloji #claude #chatgpt #anthropic #openai #haber
 
-Puan (1–5): ___
+Puan (1–5): _5__
 
 <!-- olcum:2026-12-02-merdiven-v2f:bitis -->
