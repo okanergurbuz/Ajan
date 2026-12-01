@@ -145,6 +145,20 @@ CREATE TABLE IF NOT EXISTS post_stats (
     note        TEXT
 );
 
+-- Zamanlanmış koşular (Windows Görev Zamanlayıcı → python -m app.zamanla). Taslak ve maliyet yalnız özettir:
+-- asıl harcama agent_runs'ta kayıtlı; bütçe hesabı bu tabloyu saymaz.
+CREATE TABLE IF NOT EXISTS schedule_runs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at  TEXT    NOT NULL,              -- UTC ISO-8601
+    finished_at TEXT,
+    status      TEXT    NOT NULL DEFAULT 'calisiyor'
+                CHECK (status IN ('calisiyor', 'tamam', 'atlandi', 'tavan', 'hata')),
+    drafts      INTEGER NOT NULL DEFAULT 0,    -- insana giden taslak
+    cost_usd    REAL    NOT NULL DEFAULT 0,    -- gerçek modda harcama, kuru modda tahmin
+    backup      TEXT,                          -- alınan yedeğin yolu; alınamadıysa NULL
+    note        TEXT
+);
+
 CREATE INDEX IF NOT EXISTS idx_posts_created ON posts (created_at);
 CREATE INDEX IF NOT EXISTS idx_reviews_post  ON reviews (post_id);
 CREATE INDEX IF NOT EXISTS idx_stats_post    ON post_stats (post_id);

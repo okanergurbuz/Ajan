@@ -32,6 +32,7 @@ Python, SQLite (`data/hub.db`; kuru mod `data/kuru.db`), Windows native. İnsan�
 - `app/pipeline.py` — akış: `tools/rss.py` (topla, 0 token) → `classify.py` (Haiku sınıflar, betik seçer) → `agents/researcher.py` (ajan) → `generate.write_from_research` (yazar) → `checks.py` (alıntı denetimi, betik) → `audit.py` (bekçi: katman 1 betik, katman 2 Haiku, katman 3 Opus son kontrol; kararı betik verir; `audits` tablosu) ve `duzelt.py` (nokta düzeltme). Koşu başına en fazla 2 taslak (`WRITE_TOP_N`)
 - `app/agents/core.py` — elle yazılmış ajan döngüsü (adım sınırı, bütçe ön kontrolü, araç hatası modele döner, `agent_steps` kaydı)
 - `ui/hub.py` — Streamlit hub (yalnız localhost, model çağırmaz, paylaşım düğmesi YOK); iş mantığı `app/review.py` (onay/ret/düzenleme/paylaşıldı + metrikler, `reviews` tablosu); Arşiv ekranı `app/arsiv.py` (paylaşılanlar, elle girilen istatistik `post_stats`, CSV) ve `app/yedek.py` (SQLite yedeği, eski yedek silinmez)
+- `app/zamanla.py` — zamanlanmış koşu: pipeline → yedek; son pipeline koşusundan 20 saat geçmediyse "atlandı"; özet `schedule_runs` tablosunda (hub "Maliyet ve koşular"), çıktı `data/zamanlayici.log`. `scripts/zamanlayici.ps1` Windows görevini kurar/kaldırır (pythonw, konsol yok)
 - `olc/` — v2b ölçümü: `naif.py` (tek ajan), `hakem.py` (kör Opus + betik alıntı ölçütü), `karsilastir.py`; `olc/veri/` git'e girmez (telifli kaynak metin)
 - `app/generate.py` — v0 kaynaksız yazar; `app/show.py` — terminalden inceleme; `app/fixtures.py` — kuru mod verisi (enjeksiyon denemesi dahil)
 
@@ -43,6 +44,8 @@ python -m app.generate [--kuru] [--adet 5]                     # v0 kaynaksız t
 python -m app.audit --taslak N [--kuru]                        # var olan taslağı denetle (değiştirmez)
 streamlit run ui/hub.py                                        # hub: http://localhost:8501
 python -m app.yedek [--kuru] [--hedef KLASÖR]                  # veritabanı yedeği (.env: YEDEK_KLASORU)
+python -m app.zamanla [--kuru] [--zorla]                       # zamanlanmış koşu (pipeline → yedek), log: data/zamanlayici.log
+powershell -ExecutionPolicy Bypass -File scripts\zamanlayici.ps1 -Kur | -Durum | -Kaldir   # Pzt/Çar/Cum 08:00
 python -m olc.karsilastir [--kuru] [--snapshot S --etiket E]   # v2b: naif yol vs merdiven → olc/SONUC.md
   [--sadece-merdiven --onceki E0]                              # aynı girdiyle yalnız merdiveni yeniden ölç
 python -m app.show [--kuru] [--son N] | --cagrilar [KOSU] | --haberler [DURUM]
@@ -50,7 +53,7 @@ pytest                                                         # testler API ça
 ```
 
 ## Mevcut aşama: v2 kapandı → zamanlayıcı ve gerçek kullanım
-v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). v2e (nicelik kuralı) ölçüldü; hub'da Arşiv ekranı tamam. v2f (nokta düzeltme + Opus son kontrol + koşu başına 2 taslak) ölçüldü (2026-12-02: iki taslak da ilk turda temiz, taslak başına 0,138 $; nokta düzeltme gerçek veride henüz çalışmadı). v2 kapandı: `docs/v2-kapanis.md` (merdiven naif yoldan ucuz değil, kazancı denetlenebilirlik; kör puan tavana dayandı). Sırada: zamanlayıcı (haftada 3–4 gönderi) → gerçek kullanım. Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme. Bekleme listesi (mevcut aşama bitince): slayt basıcı (onaylı carousel metnini insanın şablonuna basıp PNG üreten betik, 0 token), "liste / araç derlemesi" içerik türü (listeyi ve kişisel cümleleri Okan verir; fiyat/özellik yalnız resmî sayfadan, alıntılı), öneri defteri (ANAYASA §7 madde 11, 12, 14: ajan gerekçesiyle kaynak ve kural önerisi yazar; uygulama yalnız Okan'ın onayıyla).
+v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (merdiven ucuz çıkmadı), v2c merdiven ayarı, v2d niş + samimi/reklamsız stil ve tekrar okuma engeli tamam (bkz. `docs/v2-degerlendirme.md`). v2e (nicelik kuralı) ölçüldü; hub'da Arşiv ekranı tamam. v2f (nokta düzeltme + Opus son kontrol + koşu başına 2 taslak) ölçüldü (2026-12-02: iki taslak da ilk turda temiz, taslak başına 0,138 $; nokta düzeltme gerçek veride henüz çalışmadı). v2 kapandı: `docs/v2-kapanis.md` (merdiven naif yoldan ucuz değil, kazancı denetlenebilirlik; kör puan tavana dayandı). Zamanlayıcı kuruldu (2026-12-02; Windows görevi `ContentHub-pipeline`, ilk koşu 2026-12-04 08:00; durum: `scripts\zamanlayici.ps1 -Durum`). Sırada: gerçek kullanım (hub'da onay/ret verisi birikir; gözlemler `docs/gercek-kullanim.md`, ~2 haftada bir değerlendirme). Kalan: stil kuralı (veri birikince), v3 istatistikten öğrenme. Bekleme listesi (mevcut aşama bitince): slayt basıcı (onaylı carousel metnini insanın şablonuna basıp PNG üreten betik, 0 token), "liste / araç derlemesi" içerik türü (listeyi ve kişisel cümleleri Okan verir; fiyat/özellik yalnız resmî sayfadan, alıntılı), öneri defteri (ANAYASA §7 madde 11, 12, 14: ajan gerekçesiyle kaynak ve kural önerisi yazar; uygulama yalnız Okan'ın onayıyla).
 
 ## Kararlar (2026-11-28)
 - Ortam: **native Windows** (WSL yok). Yol A için yeterli; `fcntl`/tmux gibi Unix'e özgü şeyler kullanma.
@@ -62,12 +65,12 @@ v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (m
 - Arayüz: **Streamlit hub** (2026-11-29). Pipeline hub'dan değil terminalden çalıştırılır.
 - Niş (Okan, 2026-11-30): **teknolojiyi takip eden ve onu gerçekten işine katmak isteyenler; öğrenciler de dahil.** Ton samimi, reklamsız. Prompt'lara v2d'de uygulandı.
 - Hacim ve format (Okan, 2026-12-01): haftada 3–4 gönderi, **doğruluk en önemlisi**. İlk etapta seslendirme yok → **yalnız carousel** (`config.AKTIF_FORMATLAR`); reel ve tek görsel hazır bekliyor, Okan açana kadar üretilmez.
+- Zamanlayıcı (Okan, 2026-12-02): **pazartesi, çarşamba, cuma 08:00**; bilgisayar kapalıysa açılınca çalışır. Koşu başına en fazla 2 taslak → haftada en fazla 6 taslak, ayda ~4–5 $.
 
 - `ANAYASA.md` (Okan, 2026-12-01, soru–cevapla kendi cümleleri): hesabın amacı, son söz, emin olunmayan bilgi, ton, bütçe, ajanların karar sınırları. Kodla çelişen bir şey yazmadan önce oraya bak.
 
 ## Açık kararlar
 - `ANAYASA.md` §4 "Asla paylaşılmayacaklar" henüz boş (Okan dolduracak)
-- Zamanlayıcı: pazartesi, çarşamba, cuma, pazar; saat önerisi 08:00 + kaçırılırsa açılışta çalış (Okan teyit edecek)
 
 ## Başarı ölçütleri
 Onay oranı ↑, onaylanan taslakta düzenleme ↓, onaylı gönderi başına maliyet, haftalık hazırlık süresi, naif vs merdiven ölçümü.

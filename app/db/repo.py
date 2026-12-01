@@ -14,6 +14,7 @@ RUN_FIELDS = {
     "output_tokens", "cost_usd", "est_cost_usd", "status", "error",
 }
 POST_FIELDS = {"status", "payload_json"}
+SCHEDULE_FIELDS = {"finished_at", "status", "drafts", "cost_usd", "backup", "note"}
 NEWS_FIELDS = {
     "status", "drop_reason", "pillar", "score", "suspicious", "class_reason",
     "research_json", "post_id",
@@ -308,6 +309,41 @@ class Repo:
             (since_iso, limit),
         ).fetchall()
         return [r["hook"] for r in rows]
+
+    # --- zamanlanmış koşular ---------------------------------------------------
+    def start_schedule_run(self) -> int:
+        with self.conn:
+            cur = self.conn.execute("INSERT INTO schedule_runs (started_at) VALUES (?)", (now_iso(),))
+        return int(cur.lastrowid)
+
+    def update_schedule_run(self, sid: int, **fields: Any) -> None:
+        bad = set(fields) - SCHEDULE_FIELDS
+        if bad:
+            raise ValueError(f"bilinmeyen alan(lar): {sorted(bad)}")
+        if fields:
+            sets = ", ".join(f"{k} = ?" for k in fields)
+            with self.conn:
+                self.conn.execute(f"UPDATE schedule_runs SET {sets} WHERE id = ?", [*fields.values(), sid])
+
+    def get_schedule_run(self, sid: int) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM schedule_runs WHERE id = ?", (sid,)).fetchone()
+
+    def last_schedule_run(self) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM schedule_runs ORDER BY id DESC LIMIT 1").fetchone()
+
+    def last_run_started(self, *, agent: str, mode: str) -> str | None:
+        row = self.conn.execute("SELECT MAX(started_at) FROM agent_runs WHERE agent = ? AND mode = ?",
+                                (agent, mode)).fetchone()
+        return row[0]
+
+    def totals_since(self, since_iso: str, mode: str) -> tuple[float, int]:
+        """(maliyet, insana giden taslak) — bu andan beri başlayan koşular; kuru modda tahmini maliyet."""
+        alan = "cost_usd" if mode == "gercek" else "est_cost_usd"
+        maliyet = self.conn.execute(f"SELECT COALESCE(SUM({alan}), 0) FROM agent_runs "
+                                    "WHERE mode = ? AND started_at >= ?", (mode, since_iso)).fetchone()[0]
+        taslak = self.conn.execute("SELECT COUNT(*) FROM posts WHERE status = 'taslak' AND created_at >= ?",
+                                   (since_iso,)).fetchone()[0]
+        return float(maliyet), int(taslak)
 
     # --- arşiv ve gönderi istatistikleri ------------------------------------
     def add_post_stat(self, *, post_id: int, measured_on: str, likes: int | None, saves: int | None,

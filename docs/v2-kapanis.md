@@ -31,7 +31,7 @@ Ayrıntılar ve ham tablolar: `docs/v2-degerlendirme.md`, `olc/SONUC.md`.
   - Naif yol 11-29'daki prompt'larla koştu; sonraki niş, stil ve nicelik kurallarını görmedi.
   - Hakem Opus; v2f'den beri son kontrol de Opus, yani hakem merdiven için bağımsız değil.
   - Tek snapshot, tek puanlayıcı.
-- **Neden yine de merdiven:** Okan'ın önceliği doğruluk, hacmi haftada 3–4 gönderi. Bu hacimde merdiven ayda ~5–7 $ tutuyor, 10 $ sınırının altında. Fark ödenebilir.
+- **Neden yine de merdiven:** Okan'ın önceliği doğruluk, hacmi haftada 3–4 gönderi (pazartesi, çarşamba, cuma koşusu; koşu başına en fazla 2 taslak). Bu hacimde merdiven ayda ~4–5 $ tutuyor, 10 $ sınırının altında. Fark ödenebilir.
 
 ## Ne öğrendik
 1. **Ölçmeden "ucuz" denmez.** Tasarımın ana tezi ilk ölçümde çürüdü. Dondurulmuş girdi sayesinde sonraki her değişikliğin etkisi ayrı ayrı görülebildi.
@@ -44,8 +44,8 @@ Ayrıntılar ve ham tablolar: `docs/v2-degerlendirme.md`, `olc/SONUC.md`.
 - **Nokta düzeltme ve son kontrol gerçekte ne kazandırıyor?** v2f ölçümünde hiçbir taslak red almadı. İkisi de yalnız testlerle doğrulandı; gerçek kullanımda sayılacak.
 - **Araştırmacının "değer" kararı tutarsız.** Okan'dan 5 alan derleme (#14) bir sonraki koşuda "değmez" diye elendi.
 - **Stil kuralı adayı ("bülten gibi") doğrulanmadı.** Kendi tekrarında 5 aldı; değişiklik yok.
-- **Bekleyen kararlar:** `ANAYASA.md` §4 (asla paylaşılmayacaklar) boş; zamanlayıcı saati teyit bekliyor.
+- **Bekleyen karar:** `ANAYASA.md` §4 (asla paylaşılmayacaklar) boş.
 - **Bekleme listesi:** slayt basıcı, liste/araç derlemesi türü, öneri defteri.
 
 ## Sırada
-Zamanlayıcı (pazartesi, çarşamba, cuma, pazar) → gerçek kullanım (hub'da onay/ret verisi birikir) → v3: istatistikten öğrenme.
+Zamanlayıcı (pazartesi, çarşamba, cuma 08:00; 2026-12-02'de yazıldı) → gerçek kullanım (hub'da onay/ret verisi birikir) → v3: istatistikten öğrenme.

@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from app import arsiv as arsiv_mod  # noqa: E402
-from app import review, yedek  # noqa: E402
+from app import review, yedek, zamanla  # noqa: E402
 from app.config import load_settings  # noqa: E402
 from app.db.repo import Repo  # noqa: E402
 from app.schemas import ETIKET_EMOJI, short_error  # noqa: E402
@@ -346,6 +346,11 @@ def yuzde(x: float | None) -> str:
 
 def maliyet(repo: Repo, settings) -> None:
     st.title("Maliyet ve koşular")
+    son = repo.last_schedule_run()
+    if son is None:
+        st.caption("Zamanlayıcı henüz çalışmadı. Kurulum: `scripts\\zamanlayici.ps1 -Kur` (pazartesi, çarşamba, cuma 08:00).")
+    else:
+        (st.warning if zamanla.sorunlu(son) else st.info)(f"Son zamanlanmış koşu: {zamanla.ozet_satiri(son)}")
     m = review.metrikler(repo, settings)
     c = st.columns(4)
     c[0].metric(f"Bugün · tavan {m.gunluk_tavan:g} $", f"{m.bugun_usd:.3f} $")

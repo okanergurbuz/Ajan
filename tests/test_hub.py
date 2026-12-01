@@ -136,3 +136,15 @@ def test_diger_ekranlar_acilir(kuru_db):
     assert not at.exception and len(at.dataframe) == 1
     at.sidebar.radio(key="sayfa").set_value("Maliyet ve koşular").run()
     assert not at.exception and any(m.label == "Onay oranı" for m in at.metric)
+    assert "Zamanlayıcı henüz çalışmadı" in metinler(at)
+
+
+def test_son_zamanlanmis_kosu_ozeti(kuru_db):
+    r = Repo(kuru_db[0])
+    sid = r.start_schedule_run()
+    r.update_schedule_run(sid, status="hata", note="pipeline çıkış kodu 1 (ayrıntı log dosyasında)")
+    r.close()
+    at = ac()
+    at.sidebar.radio(key="sayfa").set_value("Maliyet ve koşular").run()
+    assert not at.exception
+    assert any("Son zamanlanmış koşu" in w.value and "⛔ hata" in w.value for w in at.warning)
