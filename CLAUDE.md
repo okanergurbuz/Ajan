@@ -73,7 +73,7 @@ v1 merdiven + araştırma ajanı, v2a bekçi, Streamlit hub, v2b ilk ölçüm (m
 - `ANAYASA.md` (Okan, 2026-12-01, soru–cevapla kendi cümleleri): hesabın amacı, son söz, emin olunmayan bilgi, ton, bütçe, ajanların karar sınırları. Kodla çelişen bir şey yazmadan önce oraya bak.
 
 ## Açık kararlar
-- `ANAYASA.md` §4 "Asla paylaşılmayacaklar" henüz boş (Okan dolduracak)
+- Şu an yok. (`ANAYASA.md` §4 Okan'ın 2026-12-03 cevaplarıyla dolduruldu ve onayıyla uygulandı: sınıflayıcı 1–9. maddeleri "ilgisiz · ANAYASA §4: <konu>" diye eler; yazar 3, 5, 6, 12, 16'ya uyar; 13–15 "duruma göre" → karar hub'da Okan'ın.)
 
 ## Başarı ölçütleri
 Onay oranı ↑, onaylanan taslakta düzenleme ↓, onaylı gönderi başına maliyet, haftalık hazırlık süresi, naif vs merdiven ölçümü.

@@ -2,6 +2,12 @@
 
 Zamanlayıcıyla (pazartesi, çarşamba, cuma 08:00) çalışan gerçek koşuların gözlemleri. Yaklaşık 2 haftada (6 koşu) bir değerlendirme yapılır: onay oranı, düzenleme miktarı, ret nedenleri, nokta düzeltme ve son kontrolün gerçek katkısı, maliyet.
 
+## 2026-12-03 · ANAYASA §4 uygulandı
+Okan §4'ü doldurdu (16 madde) ve prompt değişikliğini onayladı. Sınıflayıcı 1–9. maddelerdeki konuları (siyaset, din, yatırım, kumar, sağlık ve hukuk tavsiyesi, korsan yazılım, dolandırıcılık araçları, deepfake) yapay zekâyla ilgili olsa bile "ilgisiz · ANAYASA §4: <konu>" gerekçesiyle eler; yazar kötüleme, özel kişi adı ve yatırım/sağlık/hukuk tavsiyesinden kaçınır. Söylenti ve tık tuzağı zaten "şüpheli" diye eleniyordu; değişmedi.
+
+- **Deneme:** 8 uydurma başlık (5 yasaklı, 3 normal) gerçek sınıflayıcıda → 8/8 beklendiği gibi, 0,0008 $ (hub.db'de `deneme-anayasa4`).
+- **İzlenecek:** gerçek haberlerde yanlış eleme var mı (Haberler ekranında "ANAYASA §4" gerekçeli elenenler). Özellikle sınırdaki durumlar: sağlık alanında bir yapay zekâ ürünü haberi "sağlık tavsiyesi" sayılıyor mu?
+
 ## 2026-12-02 01:20 · ilk koşu (görev elle tetiklendi)
 Windows Görev Zamanlayıcı → `pythonw -m app.zamanla`: `.env` okundu, sonuç kodu 0, yedek alındı. Uçtan uca kurulum doğrulandı.
 

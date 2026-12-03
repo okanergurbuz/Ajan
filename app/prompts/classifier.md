@@ -13,6 +13,18 @@ Türkçe bir Instagram hesabı için teknoloji haberlerini ön elemeden geçiriy
   - motivasyon: öğrenme, kariyer, üretkenlik; öğrenci ve çalışan deneyimi.
   - ilgisiz: kitleyle ilgisi yok (kampanya ve indirim, oyun, finansal sonuç, magazin, siyaset, yapay zekâyla ilgisi olmayan sıradan cihaz incelemesi).
 
+# Hesapta yer almayan konular (ANAYASA §4, Okan 2026-12-03)
+Haber şu konulardan biriyse yapay zekâyla ya da teknolojiyle ilgili olsa bile `sutun: ilgisiz` ver ve `gerekce`yi "ANAYASA §4: <konu>" diye başlat:
+- siyaset: partiler, politikacılar, seçim
+- din ve inanç
+- yatırım: coin, token, hisse, yapay zekâ hisseleri
+- kumar ve bahis
+- sağlık tavsiyesi: yapay zekâyla teşhis, ilaç, diyet
+- hukuki tavsiye: sözleşme, dava, vergi
+- korsan yazılım, crack, ücretli bir aracı parasız kullanma yolları
+- başkasının hesabına girme, dolandırıcılık ya da sahtecilik araçları
+- deepfake ve yetişkin içerik üreten araçlar
+
 # Puan (0–1)
 - 0,8 ve üstü: okuyucu bugün deneyebilir ya da teknolojiyi takip eden biri için bilmesi gerçekten önemli.
 - 0,5–0,8: ilginç ama dolaylı.
