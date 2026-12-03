@@ -1,4 +1,5 @@
 """Hub'ın uçtan uca davranışı (Streamlit AppTest, tarayıcısız). Kuru veritabanı geçici klasörde kurulur."""
+import json
 from dataclasses import replace
 
 import pytest
@@ -168,6 +169,26 @@ def test_eski_denemeler_ekrani_ve_geri_alma(kuru_db):
     assert not at.exception and "Ayrılan taslak yok" in "\n".join(i.value for i in at.info)
     at.sidebar.radio(key="sayfa").set_value("Taslaklar").run()
     assert any(b_.key == f"onay_{a}" for b_ in at.button)
+
+
+def test_slaytlar_yalniz_onaylananda_ve_tasarim_paneli(kuru_db):
+    yol, (a, b) = kuru_db
+    at = ac()
+    assert not any(e.label == "🖼 Slaytlar" for e in at.expander)          # taslakta yok
+    at.button(key=f"onay_{a}").click().run()
+    at.radio(key="durum").set_value("Onaylanan").run()
+    assert not at.exception and any(e.label == "🖼 Slaytlar" for e in at.expander)
+    assert len(at.get("image")) == len(json.loads(Repo(yol).get_post(a)["payload_json"])["slaytlar"])  # önizleme
+    assert any("Kaynak:" in c.value for c in at.code)                       # kopyalanacak açıklama
+    at.color_picker(key=f"tas_{a}_arka_renk").pick("#ff0000").run()
+    at.text_input(key=f"tas_{a}_kose_yazi").input("@sayfam").run()
+    at.text_input(key=f"tas_{a}_ad").input("kirmizi").run()
+    at.button(key=f"tas_{a}_kaydet").click().run()
+    assert not at.exception
+    r = Repo(yol)
+    kayit = r.get_design("kirmizi")
+    r.close()
+    assert kayit and '"arka_renk": "#ff0000"' in kayit["design_json"] and "@sayfam" in kayit["design_json"]
 
 
 def test_son_zamanlanmis_kosu_ozeti(kuru_db):

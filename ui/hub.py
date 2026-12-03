@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 import streamlit as st  # noqa: E402
 
 from app import arsiv as arsiv_mod  # noqa: E402
-from app import review, yedek, zamanla  # noqa: E402
+from app import config, review, slayt, yedek, zamanla  # noqa: E402
 from app.config import load_settings  # noqa: E402
 from app.db.repo import Repo  # noqa: E402
 from app.schemas import ETIKET_EMOJI, short_error  # noqa: E402
@@ -163,6 +163,129 @@ def aksiyonlar(repo: Repo, row) -> None:
                     st.rerun()
 
 
+# --- Slaytlar (slayt basıcı) ----------------------------------------------------
+
+TASARIM_ALANLARI = ("arka_renk", "yazi_renk", "vurgu_renk", "yazi_tipi", "boyut", "hizalama", "dikey",
+                    "kose_yazi", "numara")
+
+
+def _anahtar(pid: int, alan: str) -> str:
+    return f"tas_{pid}_{alan}"
+
+
+def _tasarimi_yukle(pid: int, t: slayt.Tasarim) -> None:
+    for alan in TASARIM_ALANLARI:
+        st.session_state[_anahtar(pid, alan)] = getattr(t, alan)
+    st.session_state[_anahtar(pid, "gorseller")] = dict(t.gorseller)
+
+
+def _kayitli_tasarimi_sec(pid: int, tasarimlar: dict[str, str]) -> None:
+    ad = st.session_state.get(_anahtar(pid, "sec"))
+    if ad in tasarimlar:
+        _tasarimi_yukle(pid, slayt.Tasarim.from_json(tasarimlar[ad]))
+
+
+def _indirildi(pid: int, tasarim_json: str) -> None:
+    # Geri çağrı, veritabanı kapalıyken çalışır; kayıt bir sonraki çalıştırmada slayt_bolumu'nda yapılır.
+    st.session_state.setdefault("indirilen_slaytlar", []).append((pid, tasarim_json))
+
+
+@st.cache_data(max_entries=32, show_spinner=False)
+def _bas(payload_json: str, tasarim_json: str, sablon_klasoru: str) -> list[tuple[int, bytes, str | None]]:
+    sonuc = slayt.uret(json.loads(payload_json), slayt.Tasarim.from_json(tasarim_json), Path(sablon_klasoru))
+    return [(s.no, s.png, s.uyari) for s in sonuc]
+
+
+def slayt_bolumu(repo: Repo, row, data: dict, haber) -> None:
+    pid = row["id"]
+    if not data.get("slaytlar"):
+        st.caption("Slayt basıcı yalnız carousel için çalışır.")
+        return
+    for kayit in [k for k in st.session_state.get("indirilen_slaytlar", []) if k[0] == pid]:
+        repo.add_post_design(pid, kayit[1])
+        st.session_state["indirilen_slaytlar"].remove(kayit)
+    sablon_klasoru = config.DATA_DIR / "sablon"
+    if _anahtar(pid, "arka_renk") not in st.session_state:      # her seferinde son kullanılan tasarımla açılır
+        try:
+            ilk = slayt.Tasarim.from_json(repo.last_used_design())
+        except (ValueError, TypeError, json.JSONDecodeError):
+            ilk = slayt.Tasarim()
+        _tasarimi_yukle(pid, ilk)
+
+    st.markdown("**Tasarım** · her değişiklikte önizleme yenilenir; beğendiğini adlandırıp kaydet.")
+    tasarimlar = {r["name"]: r["design_json"] for r in repo.list_designs()}
+    if tasarimlar:
+        st.selectbox("Kayıtlı tasarım", ["—", *tasarimlar], key=_anahtar(pid, "sec"),
+                     on_change=_kayitli_tasarimi_sec, args=(pid, tasarimlar))
+    c = st.columns(3)
+    c[0].color_picker("Arka plan", key=_anahtar(pid, "arka_renk"))
+    c[1].color_picker("Metin", key=_anahtar(pid, "yazi_renk"))
+    c[2].color_picker("Başlık / vurgu", key=_anahtar(pid, "vurgu_renk"))
+    c = st.columns(4)
+    fontlar = slayt.mevcut_fontlar() or list(slayt.FONTLAR)
+    if st.session_state[_anahtar(pid, "yazi_tipi")] not in fontlar:
+        st.session_state[_anahtar(pid, "yazi_tipi")] = fontlar[0]
+    c[0].selectbox("Yazı tipi", fontlar, key=_anahtar(pid, "yazi_tipi"))
+    c[1].radio("Yazı boyutu", list(slayt.BOYUTLAR), key=_anahtar(pid, "boyut"), horizontal=True)
+    c[2].radio("Hizalama", list(slayt.HIZALAMALAR), key=_anahtar(pid, "hizalama"), horizontal=True)
+    c[3].radio("Dikey yerleşim", list(slayt.DIKEYLER), key=_anahtar(pid, "dikey"), horizontal=True)
+    c = st.columns([3, 1])
+    c[0].text_input("Köşe yazısı (sayfa adı)", key=_anahtar(pid, "kose_yazi"), max_chars=40)
+    c[1].checkbox("Slayt numarası", key=_anahtar(pid, "numara"))
+
+    st.caption("Arka plan görseli (isteğe bağlı, yazısız PNG/JPEG; Canva'dan 1080×1350). İç slayt görseli, "
+               "görseli olmayan kapak ve son slayta da uygulanır.")
+    gorseller = st.session_state[_anahtar(pid, "gorseller")]
+    c = st.columns(3)
+    for kol, rol, etiket in zip(c, slayt.ROLLER, ("Kapak", "İç slaytlar", "Son slayt")):
+        dosya = kol.file_uploader(etiket, type=["png", "jpg", "jpeg"], key=_anahtar(pid, f"yukle_{rol}"))
+        if dosya is not None and st.session_state.get(_anahtar(pid, f"yuklendi_{rol}")) != dosya.file_id:
+            st.session_state[_anahtar(pid, f"yuklendi_{rol}")] = dosya.file_id
+            try:
+                gorseller[rol] = slayt.sablon_kaydet(dosya.getvalue(), sablon_klasoru)
+            except ValueError as e:
+                kol.error(str(e))
+        if gorseller.get(rol) and kol.button("Görseli kaldır", key=_anahtar(pid, f"kaldir_{rol}")):
+            gorseller.pop(rol, None)      # dosya silinmez; yalnız bu tasarımdan çıkar
+            st.rerun()
+
+    try:
+        tasarim = slayt.Tasarim(**{a: st.session_state[_anahtar(pid, a)] for a in TASARIM_ALANLARI},
+                                gorseller=dict(gorseller)).dogrula()
+    except ValueError as e:
+        st.error(f"Tasarım geçersiz: {e}")
+        return
+    basilan = _bas(row["payload_json"], tasarim.json(), str(sablon_klasoru))
+    for _, _, uyari in basilan:
+        if uyari:
+            st.warning(uyari)
+    for i in range(0, len(basilan), 4):
+        kolonlar = st.columns(4)
+        for kol, (no, png, _) in zip(kolonlar, basilan[i:i + 4]):
+            kol.image(png, caption=f"{no}/{len(basilan)}", width="stretch")
+
+    c = st.columns([2, 2, 1])
+    c[0].download_button("📦 Slaytları indir (ZIP)", data=slayt.zip_uret([slayt.Slayt(n, p) for n, p, _ in basilan]),
+                         file_name=f"gonderi-{pid}-slaytlar.zip", mime="application/zip", key=_anahtar(pid, "zip"),
+                         type="primary", on_click=_indirildi, args=(pid, tasarim.json()))
+    ad = c[1].text_input("Tasarım adı", key=_anahtar(pid, "ad"), max_chars=40, placeholder="ör. koyu-mavi",
+                         label_visibility="collapsed")
+    if c[2].button("💾 Tasarımı kaydet", key=_anahtar(pid, "kaydet")):
+        if not ad.strip():
+            st.error("Tasarıma bir ad ver.")
+        else:
+            repo.save_design(ad.strip(), tasarim.json())
+            bildir(f"Tasarım kaydedildi: {ad.strip()}")
+            st.rerun()
+    indirme = len(repo.designs_for_post(pid))
+    if indirme:
+        st.caption(f"Bu gönderinin slaytları {indirme} kez indirildi; kullanılan tasarım kayıtlı.")
+
+    st.markdown("**Açıklama** (kopyala, Instagram'a yapıştır)")
+    kaynak = f"{haber['source']} — {haber['title'][:80]}" if haber else None
+    st.code(slayt.aciklama_metni(data, kaynak), language=None, wrap_lines=True)
+
+
 def kart(repo: Repo, row) -> None:
     data = json.loads(row["payload_json"])
     with st.container(border=True):
@@ -182,6 +305,9 @@ def kart(repo: Repo, row) -> None:
         aksiyonlar(repo, row)
         if st.session_state.get(f"edit_{row['id']}"):
             duzenleme_formu(repo, row, data)
+        if row["status"] in ("onaylandi", "paylasildi"):
+            with st.expander("🖼 Slaytlar"):
+                slayt_bolumu(repo, row, data, haber)
 
 
 def taslaklar(repo: Repo, settings) -> None:

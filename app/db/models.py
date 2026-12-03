@@ -145,6 +145,23 @@ CREATE TABLE IF NOT EXISTS post_stats (
     note        TEXT
 );
 
+-- Slayt tasarımları (app/slayt.py): insanın adlandırıp sakladığı denemeler ve gönderide kullanılan tasarım.
+-- post_designs: slaytlar indirildiğinde o anki tasarım; ileride istatistikle karşılaştırmak için.
+CREATE TABLE IF NOT EXISTS slide_designs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    name        TEXT    NOT NULL UNIQUE,
+    created_at  TEXT    NOT NULL,
+    updated_at  TEXT    NOT NULL,
+    design_json TEXT    NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS post_designs (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    post_id     INTEGER NOT NULL REFERENCES posts(id),
+    created_at  TEXT    NOT NULL,
+    design_json TEXT    NOT NULL
+);
+
 -- Ayrılan taslaklar: gerçek kullanımdan önceki denemeler. Taslak silinmez, durumu değişmez; yalnız
 -- İncelenecek listesinden çıkar ve hub'ın "Eski denemeler" ekranında görünür. Satırı kaldırmak geri almaktır.
 CREATE TABLE IF NOT EXISTS set_aside_posts (

@@ -391,6 +391,38 @@ class Repo:
         where = f"WHERE {' AND '.join(kosul)} " if kosul else ""
         return self.conn.execute(f"SELECT * FROM posts {where}ORDER BY id DESC LIMIT ?", (*deger, limit)).fetchall()
 
+    # --- slayt tasarımları ---------------------------------------------------
+    def save_design(self, name: str, design_json: str) -> None:
+        """Adlı tasarımı kaydeder; aynı ad varsa günceller."""
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO slide_designs (name, created_at, updated_at, design_json) VALUES (?, ?, ?, ?) "
+                "ON CONFLICT(name) DO UPDATE SET design_json = excluded.design_json, updated_at = excluded.updated_at",
+                (name, now_iso(), now_iso(), design_json))
+
+    def list_designs(self) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM slide_designs ORDER BY updated_at DESC, id DESC").fetchall()
+
+    def get_design(self, name: str) -> sqlite3.Row | None:
+        return self.conn.execute("SELECT * FROM slide_designs WHERE name = ?", (name,)).fetchone()
+
+    def add_post_design(self, post_id: int, design_json: str) -> None:
+        with self.conn:
+            self.conn.execute("INSERT INTO post_designs (post_id, created_at, design_json) VALUES (?, ?, ?)",
+                              (post_id, now_iso(), design_json))
+
+    def designs_for_post(self, post_id: int) -> list[sqlite3.Row]:
+        return self.conn.execute("SELECT * FROM post_designs WHERE post_id = ? ORDER BY id",
+                                 (post_id,)).fetchall()
+
+    def last_used_design(self) -> str | None:
+        """Son indirilen slaytların tasarımı; yoksa son kaydedilen tasarım."""
+        row = self.conn.execute("SELECT design_json FROM post_designs ORDER BY id DESC LIMIT 1").fetchone()
+        if row is None:
+            row = self.conn.execute("SELECT design_json FROM slide_designs "
+                                    "ORDER BY updated_at DESC, id DESC LIMIT 1").fetchone()
+        return row[0] if row else None
+
     # --- ayrılan (eski deneme) taslaklar ------------------------------------
     def set_aside(self, post_ids: list[int], reason: str | None) -> list[int]:
         """Yalnız 'taslak' durumundakileri ayırır; zaten ayrılmış olan değişmez. Dönüş: bu çağrıda ayrılanlar."""
