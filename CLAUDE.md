@@ -1,7 +1,7 @@
 # Instagram İçerik Ajanı (Content Hub)
 
 Teknoloji / yapay zekâ / motivasyon odaklı bir Instagram hesabına gönderi **öneren** ajan sistemi.
-Aynı zamanda proje sahibinin (YBS öğrencisi, staj arıyor) portföy projesi: mülakatta anlatılabilir, ölçülmüş, sade tasarım.
+**Ana amaç (Okan, 2026-12-03): Okan'ın Instagram sayfasını açıp yürütmek**; sistem bu sayfaya gönderi öneren yardımcıdır. Staj ana amaç değil; proje ikincil olarak portföyde de kullanılabilir (ölçülmüş, sade, anlatılabilir tasarım). Öncelik çatışırsa sayfanın işine yarayan kazanır.
 Ayrıntılı bağlam: `docs/KONUSMA-VE-PROJE-BAGLAMI.md` (her oturumda okuma; yalnız gerektiğinde ilgili bölümü aç).
 
 ## Değişmez kurallar

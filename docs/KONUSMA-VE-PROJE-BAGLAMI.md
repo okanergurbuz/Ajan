@@ -22,9 +22,9 @@ Bu dosyayı okuyan Claude Code oturumu şunu bilmeli:
 - **Kim:** Okan Ergürbüz, Yaşar Üniversitesi (İzmir) Yönetim Bilişim Sistemleri (YBS) öğrencisi.
 - **Bildiği diller:** C++, Java, JavaScript, Python, HTML, CSS, Node.js, SQL. İngilizce C1.
 - **Durum:** Staj arıyor. Daha önce bir sürücü kursu sitesi, bir bot, bir otel sitesi yaptı; TR/EN portföy sitesi `okanergurbuz.github.io` (GitHub: `okanergurbuz`).
-- **Projenin iki amacı:**
-  1. Teknoloji, yapay zekâ ve motivasyon konularında bir Instagram hesabı büyütmek.
-  2. Bu hesaba gönderi öneren bir **yapay zekâ ajan sistemi** kurmak ve bunu staj portföyünde güçlü bir proje olarak göstermek.
+- **Projenin amacı (Okan, 2026-12-03'te netleştirdi):**
+  1. **Ana amaç:** teknoloji, yapay zekâ ve motivasyon konularında bir Instagram sayfası açıp yürütmek. Ajan sistemi bu sayfaya gönderi öneren yardımcıdır.
+  2. **İkincil:** proje staj başvurularında portföyde de kullanılabilir; ama staj ana amaç değil. Öncelik çatışırsa sayfanın işine yarayan kazanır.
 - **Temel ilke (sahibin isteği):** Ajanlar öneri üretir, **Okan seçer ve devam eder**. Son karar ve paylaşım her zaman insanda.
 
 ---
